@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Bot, ExternalLink, MessageSquareText, Send, Sparkles, X } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { PageKey } from '../types';
@@ -19,6 +19,7 @@ export const FloatingChatbot: React.FC<FloatingChatbotProps> = ({ currentPage, o
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [llmStatus, setLlmStatus] = useState<any | null>(null);
   const [suggested, setSuggested] = useState<string[]>([
     'How much cash does the company currently have?',
     'Which project is most profitable?',
@@ -31,9 +32,16 @@ export const FloatingChatbot: React.FC<FloatingChatbotProps> = ({ currentPage, o
     {
       role: 'assistant',
       text: 'Welcome to the **AUTOGEt Executive Assistant**. I read live ledger balances, active agent traces, factory telemetry, and governance queues. What would you like to inspect?',
-      engineMode: 'DETERMINISTIC_LIVE_LEDGER_ENGINE (OFFLINE VERIFIED)',
+      engineMode: 'LIVE_LLM_GROUNDED_READY',
     },
   ]);
+
+  useEffect(() => {
+    if (!open) return;
+    apiFetch('/api/llm/status')
+      .then(setLlmStatus)
+      .catch(() => null);
+  }, [open]);
 
   const sendQuestion = async (qText?: string) => {
     const query = (qText ?? input).trim();
@@ -89,7 +97,11 @@ export const FloatingChatbot: React.FC<FloatingChatbotProps> = ({ currentPage, o
                 <div className="text-xs font-bold text-white flex items-center gap-1.5">
                   AUTOGEt CEO Assistant <Sparkles className="w-3 h-3 text-purple-400" />
                 </div>
-                <div className="text-[9px] font-mono text-emerald-400">Live Ledger & Governance Grounded</div>
+                <div className="text-[9px] font-mono text-emerald-400">
+                  {llmStatus?.live_enabled
+                    ? `LIVE ${String(llmStatus.provider).toUpperCase()} • ${llmStatus.model}`
+                    : 'Live Ledger & Governance Grounded'}
+                </div>
               </div>
             </div>
             <button onClick={() => setOpen(false)} className="p-1 rounded-lg text-slate-400 hover:text-white">

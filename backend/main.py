@@ -19,11 +19,13 @@ from agents.resource.agent import ResourceAgent
 from agents.security.agent import SecurityAgent
 from agents.tax.agent import TaxGuardAgent
 from backend.auth import authenticate_user, get_current_user, require_owner, revoke_session
+from backend.llm_client import generate_llm_completion, get_llm_config
 from backend.schemas import (
     AlertStatusRequest,
     ApprovalDecisionRequest,
     ChatMessageRequest,
     IoTCommandProposalRequest,
+    LLMCompletionRequest,
     LoginRequest,
     NeedProcessRequest,
     PartnerCreateRequest,
@@ -1158,9 +1160,32 @@ def executive_chat(req: ChatMessageRequest, user: Dict[str, Any] = Depends(get_c
             )
             links = [{"label": "Command Overview", "page": "overview"}, {"label": "Governance Queue", "page": "governance"}]
 
+        engine_mode = "DETERMINISTIC_LIVE_LEDGER_ENGINE (OFFLINE VERIFIED)"
+        llm_usage: Optional[Dict[str, Any]] = None
+
+        if req.use_live_llm:
+            llm_res = generate_llm_completion(
+                req.message,
+                conn=conn,
+                system_prompt=(
+                    f"Address the company owner as {user['honorific_name']}. "
+                    f"User is currently viewing module '{req.current_page}'. "
+                    f"Verified reference baseline to preserve exact numbers and terms:\n{answer}"
+                ),
+                agent_id="CEO-001",
+                temperature=0.2,
+                max_tokens=850,
+                include_company_context=True,
+            )
+            if llm_res.get("ok") and llm_res.get("reply"):
+                answer = llm_res["reply"]
+                engine_mode = f"LIVE_{llm_res['provider'].upper()}_LLM ({llm_res['model']} • LEDGER GROUNDED)"
+                llm_usage = llm_res.get("usage")
+
         return {
             "reply": answer,
-            "engine_mode": "DETERMINISTIC_LIVE_LEDGER_ENGINE (OFFLINE VERIFIED)",
+            "engine_mode": engine_mode,
+            "llm_usage": llm_usage,
             "links": links,
             "suggested_questions": [
                 "How much cash does the company currently have?",
@@ -1171,3 +1196,40 @@ def executive_chat(req: ChatMessageRequest, user: Dict[str, Any] = Depends(get_c
                 "What will happen to cash flow next month?",
             ],
         }
+
+
+# ---------------------------------------------------------------------------
+# LIVE GROQ LLM ENDPOINTS
+# ---------------------------------------------------------------------------
+@app.get("/api/llm/status")
+def get_llm_endpoint_status(_user: Dict[str, Any] = Depends(get_current_user)) -> Dict[str, Any]:
+    cfg = get_llm_config()
+    return {
+        "configured": cfg["configured"],
+        "live_enabled": cfg["live_enabled"],
+        "provider": cfg["provider"],
+        "endpoint_url": cfg["endpoint_url"],
+        "model": cfg["model"],
+        "masked_api_key": cfg["masked_api_key"],
+    }
+
+
+@app.post("/api/llm/groq")
+@app.post("/api/llm/complete")
+def invoke_llm_endpoint(
+    req: LLMCompletionRequest,
+    _user: Dict[str, Any] = Depends(get_current_user),
+) -> Dict[str, Any]:
+    with get_conn() as conn:
+        result = generate_llm_completion(
+            req.prompt,
+            conn=conn if req.include_company_context else None,
+            system_prompt=req.system_prompt,
+            agent_id=req.agent_id,
+            temperature=req.temperature,
+            max_tokens=req.max_tokens,
+            include_company_context=req.include_company_context,
+        )
+        if not result.get("ok"):
+            raise HTTPException(status_code=502, detail=result.get("error", "LLM invocation failed"))
+        return result

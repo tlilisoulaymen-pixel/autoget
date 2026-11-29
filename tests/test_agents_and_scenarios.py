@@ -13,6 +13,7 @@ from backend.main import (
     get_agent_profile,
     get_decision_why_explanation,
     get_digital_twin,
+    get_llm_endpoint_status,
     get_module_report,
     get_overview,
     get_tax_overview,
@@ -151,3 +152,8 @@ def test_interactive_multi_agent_architecture_payload(isolated_db: Path):
         assert key in infra
 
     assert isinstance(arch["active_communications"], list)
+
+    llm_st = get_llm_endpoint_status(user)
+    assert "provider" in llm_st
+    assert "endpoint_url" in llm_st
+    assert "api_key" not in llm_st  # Ensure raw secret is never exposed over status API

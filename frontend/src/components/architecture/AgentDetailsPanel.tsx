@@ -5,7 +5,9 @@ import {
   CheckCircle2,
   Lock,
   MessageSquare,
+  Send,
   ShieldAlert,
+  Sparkles,
   Wrench,
   X,
 } from 'lucide-react';
@@ -30,14 +32,47 @@ export const AgentDetailsPanel: React.FC<AgentDetailsPanelProps> = ({
 }) => {
   const [detail, setDetail] = useState<any | null>(null);
   const [loading, setLoading] = useState(false);
+  const [llmPrompt, setLlmPrompt] = useState('');
+  const [llmBusy, setLlmBusy] = useState(false);
+  const [llmReply, setLlmReply] = useState<{ text: string; meta: string } | null>(null);
 
   useEffect(() => {
     if (!agentId) return;
     setLoading(true);
+    setLlmReply(null);
+    setLlmPrompt('');
     apiFetch(`/api/agents/${agentId}`)
       .then(setDetail)
       .finally(() => setLoading(false));
   }, [agentId]);
+
+  const askAgentViaLlm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!agentId || !llmPrompt.trim() || llmBusy) return;
+    setLlmBusy(true);
+    try {
+      const res = await apiFetch('/api/llm/groq', {
+        method: 'POST',
+        body: JSON.stringify({
+          prompt: llmPrompt.trim(),
+          agent_id: agentId,
+          system_prompt: `Respond strictly from the perspective and authority boundaries of ${agentId} (${detail?.agent?.name || agentId}).`,
+          include_company_context: true,
+        }),
+      });
+      setLlmReply({
+        text: res.reply,
+        meta: `${String(res.provider).toUpperCase()} • ${res.model} • ${res.usage?.total_tokens ?? 0} tokens`,
+      });
+    } catch (err: any) {
+      setLlmReply({
+        text: `LLM request failed: ${err.message}`,
+        meta: 'ERROR',
+      });
+    } finally {
+      setLlmBusy(false);
+    }
+  };
 
   if (!agentId) return null;
 
@@ -112,6 +147,42 @@ export const AgentDetailsPanel: React.FC<AgentDetailsPanelProps> = ({
                 <span className="text-slate-500">Current Task / Status: </span>
                 {liveReasonOverride || ag.current_task}
               </div>
+            </div>
+
+            {/* Direct Live LLM Specialist Prompt */}
+            <div className="p-3.5 rounded-xl bg-[#0b1328] border border-cyan-500/30 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+                  Consult {agentId} via Live Groq LLM
+                </span>
+                <span className="text-[10px] font-mono text-emerald-400">/api/llm/groq</span>
+              </div>
+              <form onSubmit={askAgentViaLlm} className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={llmPrompt}
+                  onChange={(e) => setLlmPrompt(e.target.value)}
+                  placeholder={`Ask ${agentId} about its active tasks, risks, or policies...`}
+                  className="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+                />
+                <button
+                  type="submit"
+                  disabled={llmBusy}
+                  className="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center gap-1 disabled:opacity-50"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>{llmBusy ? '...' : 'Ask'}</span>
+                </button>
+              </form>
+              {llmReply && (
+                <div className="p-2.5 rounded-lg bg-slate-950/95 border border-slate-800 space-y-1">
+                  <div className="text-[10px] font-mono text-purple-300">{llmReply.meta}</div>
+                  <div className="text-xs text-slate-200 whitespace-pre-line leading-relaxed">
+                    {llmReply.text}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Operational Costs & KPIs */}

@@ -75,3 +75,13 @@ class SimulationStepRequest(BaseModel):
 class ChatMessageRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=1000)
     current_page: str = Field(default="overview")
+    use_live_llm: bool = Field(default=True)
+
+
+class LLMCompletionRequest(BaseModel):
+    prompt: str = Field(..., min_length=1, max_length=4000)
+    system_prompt: Optional[str] = Field(default=None, max_length=4000)
+    agent_id: str = Field(default="CEO-001")
+    temperature: float = Field(default=0.2, ge=0.0, le=1.5)
+    max_tokens: int = Field(default=900, ge=64, le=4096)
+    include_company_context: bool = Field(default=True)
