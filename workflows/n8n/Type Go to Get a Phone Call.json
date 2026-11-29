@@ -1,0 +1,181 @@
+{
+  "name": "Type Go to Get a Phone Call",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "lastNode"
+        }
+      },
+      "id": "65e36653-2e16-49d9-a850-59eb118415a2",
+      "name": "When Chat Message Received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        96
+      ],
+      "webhookId": "0f034abd-a57a-433b-a1ee-a4c2736e6c12"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.chatInput.trim().toLowerCase() }}",
+              "rightValue": "go",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "id": "56c90230-3780-4e82-9fa7-a9a663bfe024",
+      "name": "Is Go?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        224,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "call",
+        "from": "+15094020634",
+        "to": "+21658864703",
+        "twiml": true,
+        "message": "<Response><Say>Hello Mr X</Say><Hangup/></Response>",
+        "options": {}
+      },
+      "id": "ae7fda0f-bbc9-4307-ab24-c5f13cef9208",
+      "name": "Call My Phone",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        448,
+        0
+      ],
+      "credentials": {
+        "twilioApi": {
+          "id": "AueI75VLGb6G4LCn",
+          "name": "Twilio account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "output",
+              "value": "Calling you now...",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "02a30080-7408-44c1-9e81-5e8bbd0c3f4a",
+      "name": "Reply Calling",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a2",
+              "name": "output",
+              "value": "Type \"go\" to get the call.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ae56f3f3-bace-4aaa-9e77-958048ce34b1",
+      "name": "Reply Hint",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        192
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Chat Message Received": {
+      "main": [
+        [
+          {
+            "node": "Is Go?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Go?": {
+      "main": [
+        [
+          {
+            "node": "Call My Phone",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply Hint",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call My Phone": {
+      "main": [
+        [
+          {
+            "node": "Reply Calling",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "cf780101-f9dd-467f-a2cf-19cb2368d954",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "aceb10132aac8f04a642fb11bb38b53ea898df034b93357a54fe2e8eb126f48b"
+  },
+  "nodeGroups": [],
+  "id": "8rMe9x2NEXurQtVH",
+  "tags": []
+}
