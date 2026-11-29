@@ -1,0 +1,17 @@
+{
+  "scene": "scene1_hook",
+  "marks": [
+    {
+      "sec": 3.35,
+      "label": "Loaded landing preview for hook cut"
+    },
+    {
+      "sec": 5.32,
+      "label": "Hovered CTA — spotlight wake effect"
+    },
+    {
+      "sec": 8.85,
+      "label": "Micro scroll framing the three-pillar status bar"
+    }
+  ]
+}

@@ -30,6 +30,7 @@ from simulation.scenarios import run_ablation_study, run_all_failure_scenarios, 
 def isolated_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     db_file = tmp_path / "test_scenarios_v2.db"
     monkeypatch.setenv("AUTOGET_DB_PATH", str(db_file))
+    monkeypatch.setenv("AUTOGET_FORCE_MODE", "SIMULATION")
     ToolGateway.reset_circuit_breakers()
     ensure_seeded(force_reset=True)
     yield db_file

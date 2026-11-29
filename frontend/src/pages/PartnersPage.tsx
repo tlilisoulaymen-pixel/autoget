@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { apiFetch, fmtUsd } from '../api/client';
 import { PageReportHistoryBar } from '../components/PageReportHistoryBar';
+import { humanize } from '@/lib/utils';
 
 interface PartnersPageProps {
   refreshTick: number;
@@ -76,18 +77,17 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({ refreshTick, canMana
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-cyan-400">
-            Ecosystem & KYB Registry
-          </span>
-          <h1 className="text-xl font-extrabold text-white mt-0.5">Partners, Suppliers & Customers</h1>
-        </div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-[22px] font-semibold leading-tight text-white">Partners</h1>
+          </div>
+                  </div>
         <div className="flex items-center gap-2">
           {canManage && (
             <button
               onClick={() => setShowAdd(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition"
+              className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[10px] gap-1.5 px-3 text-xs bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold transition-colors"
             >
               <Plus className="w-3.5 h-3.5" /> Add Partner
             </button>
@@ -104,14 +104,14 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({ refreshTick, canMana
               <Sparkles className="w-4 h-4 text-purple-300" />
             </div>
             <div>
-              <div className="text-xs font-bold text-white">AI Partner Reliability & KYB Intelligence</div>
+              <div className="text-sm font-semibold text-white">Partner reliability</div>
               <p className="text-xs text-slate-300 mt-0.5">{aiInsights.recommendation_note}</p>
             </div>
           </div>
           {aiInsights.flagged_partners?.length > 0 && (
             <span className="text-xs font-mono px-3 py-1 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-300 flex items-center gap-1.5">
               <AlertTriangle className="w-3.5 h-3.5" />
-              {aiInsights.flagged_partners.length} Watchlist Counterparty
+              {aiInsights.flagged_partners.length} on watchlist
             </span>
           )}
         </div>
@@ -125,7 +125,7 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({ refreshTick, canMana
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search partner name, sector, or country..."
+            placeholder="Search name, sector or country"
             className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-cyan-400"
           />
         </div>
@@ -133,13 +133,13 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({ refreshTick, canMana
           <button
             key={t}
             onClick={() => setTypeFilter(t)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-mono border transition ${
+            className={`inline-flex h-8 items-center rounded-[10px] px-3 text-xs font-semibold border transition-colors ${
               typeFilter === t
-                ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40'
+                ? 'bg-[#22180F] text-slate-100 border-[#4A2D1C]'
                 : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
             }`}
           >
-            {t.replace('_', ' ')}
+            {t === 'ALL' ? 'All' : humanize(t)}
           </button>
         ))}
         <select
@@ -147,7 +147,7 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({ refreshTick, canMana
           onChange={(e) => setStatusFilter(e.target.value)}
           className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-200"
         >
-          <option value="ALL">All Statuses</option>
+          <option value="ALL">All statuses</option>
           <option value="ACTIVE">Active</option>
           <option value="SUSPENDED">Suspended</option>
           <option value="ARCHIVED">Archived</option>
@@ -163,7 +163,7 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({ refreshTick, canMana
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300">
-                      {p.partner_type}
+                      {humanize(p.partner_type)}
                     </span>
                     <span className="text-[10px] font-mono text-slate-400">
                       {p.country} • VAT {p.vat_id}
@@ -264,7 +264,7 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({ refreshTick, canMana
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
           <div className="autoget-card rounded-2xl w-full max-w-lg p-6">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-base font-bold text-white">Register Verified Partner / Supplier</h3>
+              <h3 className="text-base font-bold text-white">Add a partner</h3>
               <button onClick={() => setShowAdd(false)} className="text-slate-400 hover:text-white">
                 <X className="w-4 h-4" />
               </button>
@@ -333,7 +333,7 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({ refreshTick, canMana
                 </div>
               </div>
               <div>
-                <label className="text-slate-400 block mb-1">KYB Verified Settlement IBAN</label>
+                <label className="text-slate-400 block mb-1">Verified IBAN</label>
                 <input
                   required
                   value={form.verified_iban}
@@ -345,7 +345,7 @@ export const PartnersPage: React.FC<PartnersPageProps> = ({ refreshTick, canMana
                 type="submit"
                 className="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold"
               >
-                Save Verified Partner Record
+                Save partner
               </button>
             </form>
           </div>

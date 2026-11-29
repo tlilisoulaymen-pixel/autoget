@@ -25,3 +25,9 @@ database/*.db-shm
 # OS / Editor
 .DS_Store
 Thumbs.db
+
+# Demo Video Intermediate Scratch & Session State
+demo-video/node_modules/
+demo-video/build/
+demo-video/recordings/*.webm
+demo-video/auth.json

@@ -1,0 +1,91 @@
+1
+00:00:00,120 --> 00:00:05,150
+Running a modern company requires dozens of people repeating the same tedious work every day.
+
+2
+00:00:05,230 --> 00:00:09,920
+What if eight AI agents simply ran operations, while you stayed firmly in command?
+
+3
+00:00:10,553 --> 00:00:18,718
+This is AUTOGET. An autonomous company operating system built for precision manufacturing, backed by a deterministic ERP core.
+
+4
+00:00:18,798 --> 00:00:28,338
+Its eight agents never improvise with your balance sheet. Each specialist proposes an action. A permission-checked gateway decides whether it passes.
+
+5
+00:00:28,418 --> 00:00:36,583
+Then, and only then, your ERPNext-powered accounting and invoicing modules execute—recording every transaction inside a tamper-proof, hash-chained ledger.
+
+6
+00:00:36,663 --> 00:00:40,705
+Ready to see inside? Step into the command centre.
+
+7
+00:00:41,320 --> 00:00:48,165
+Sign in as the owner. Setup takes well under a minute. Enter your name and board title.
+
+8
+00:00:48,245 --> 00:00:55,905
+Operating in Tunisia? Verification starts with a live biometric check—three head poses, national CIN card scan, and anti-replay scoring.
+
+9
+00:00:55,985 --> 00:01:05,682
+Name your firm, select Manufacturing, pick your team size, and drag your monthly revenue target to two hundred and fifty thousand. Forecasts calibrate instantly.
+
+10
+00:01:05,762 --> 00:01:13,014
+Choose your sales channels and goals, finish onboarding, and trigger your first live order straight into the pipeline.
+
+11
+00:01:13,094 --> 00:01:17,088
+On the Link Business drawer, your connectors are already listening.
+
+12
+00:01:17,720 --> 00:01:26,911
+Your live order triggers immediately. Watch the pipeline bar overhead: intake, security screening, quoting, scheduling, and settlement unfold across eight agents.
+
+13
+00:01:26,991 --> 00:01:35,300
+Across Overview, Growth, Work, and Inventory, your numbers adjust automatically—pipeline bookings, raw-material stock, and active manufacturing milestones stay synchronised.
+
+14
+00:01:35,380 --> 00:01:42,364
+Here is why you can trust it. In Payments and TaxGuard, agents never invent journal numbers.
+
+15
+00:01:42,444 --> 00:01:50,752
+Agents decide, the gateway verifies policy, and the deterministic ERPNext-grade core posts exact invoices, VAT entries, and ledger balances.
+
+16
+00:01:50,832 --> 00:02:01,348
+Should an actuator command in IoT Command or a spending cap breach policy, Governance holds it for the owner—signed with a cryptographic SHA-256 hash.
+
+17
+00:02:01,428 --> 00:02:11,944
+In Decision Explorer, click 'Why' on any trace, inspect the three-dimensional workflow, or speak directly to your 3D Voice Guide to navigate any screen.
+
+18
+00:02:12,587 --> 00:02:21,522
+Before committing real capital, switch to Simulation Mode. At fifteen times speed, thirty synthetic days unfold live—projecting cash runway, revenue, and capacity.
+
+19
+00:02:21,602 --> 00:02:26,030
+In Scenario Lab, test edge cases before they cost you money.
+
+20
+00:02:26,110 --> 00:02:34,226
+Customer-to-Revenue runs sixteen steps end-to-end; Supplier IBAN Fraud catches an offshore bank swap and freezes eight thousand nine hundred dollars.
+
+21
+00:02:34,306 --> 00:02:43,651
+Run all seventeen attack and tax checks, compare single-agent chaos against governed multi-agent discipline in the ablation study, and validate every rule first.
+
+22
+00:02:44,287 --> 00:02:52,362
+Eight agents propose, one gateway decides, and a deterministic ERP core remembers—so you govern the business, rather than chasing it.
+
+23
+00:02:52,442 --> 00:02:58,887
+AUTOGET, built by Team AUTOCORP for the AUTOCORP hackathon. Launch the workspace and test it yourself.

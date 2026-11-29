@@ -1,0 +1,3 @@
+Eight agents propose, one gateway decides, and a deterministic ERP core remembers—so you govern the business, rather than chasing it.
+
+AUTOGET, built by Team AUTOCORP for the AUTOCORP hackathon. Launch the workspace and test it yourself.

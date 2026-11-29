@@ -142,7 +142,10 @@ class GrowthAgent(BaseAgent):
         ]
         count = conn.execute("SELECT COUNT(*) AS c FROM needs").fetchone()["c"]
         pick = catalog[int(count) % len(catalog)]
-        need_id = f"NEED-{206 + int(count)}"
+        max_suffix = conn.execute(
+            "SELECT COALESCE(MAX(CAST(SUBSTR(id, 6) AS INTEGER)), 205) AS m FROM needs"
+        ).fetchone()["m"]
+        need_id = f"NEED-{int(max_suffix) + 1}"
         margin = round(((pick[6] - pick[7]) / pick[6]) * 100.0, 1)
         ts = utc_now_iso()
 

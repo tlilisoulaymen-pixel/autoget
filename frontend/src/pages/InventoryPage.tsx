@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Package, ShoppingCart, Sparkles } from 'lucide-react';
 import { apiFetch, fmtUsd } from '../api/client';
 import { PageReportHistoryBar } from '../components/PageReportHistoryBar';
+import { humanize } from '@/lib/utils';
 
 interface InventoryPageProps {
   refreshTick: number;
@@ -40,7 +41,7 @@ export const InventoryPage: React.FC<InventoryPageProps> = ({
     });
     const st = out.procurement?.status;
     if (st === 'PAID') {
-      setBanner(`LEDGER-04 executed verified replenishment (+${qty} units) within $12,000 autonomous cap.`);
+      setBanner(`Reordered ${qty} units (within the $12,000 limit).`);
     } else if (st === 'ESCALATED_TO_OWNER') {
       setBanner(
         `Order exceeded $12,000 autonomous authority! Escalated to Owner Board Queue (${out.procurement?.approval?.request_code}).`
@@ -52,15 +53,12 @@ export const InventoryPage: React.FC<InventoryPageProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-cyan-400">
-            Resource, Equipment & Workforce Inventory
-          </span>
-          <h1 className="text-xl font-extrabold text-white mt-0.5">
-            What I Have — Asset Valuation: {fmtUsd(valuation)}
-          </h1>
-        </div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-[22px] font-semibold leading-tight text-white">Inventory</h1>
+          </div>
+                  </div>
         <PageReportHistoryBar moduleKey="INVENTORY" pageTitle="What I Have (Inventory & Assets)" />
       </div>
 
@@ -75,10 +73,10 @@ export const InventoryPage: React.FC<InventoryPageProps> = ({
         <div className="autoget-card rounded-2xl p-5 border border-amber-500/35 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-amber-200 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-amber-400" /> AI Procurement Recommendations (FORGE-03 & LEDGER-04)
+              <Sparkles className="w-4 h-4 text-amber-400" /> Reorder suggestions
             </h2>
             <span className="text-[10px] font-mono text-slate-400">
-              Autonomous Spend Authority Limit: $12,000.00
+              Agents can spend up to $12,000 without you
             </span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -88,7 +86,7 @@ export const InventoryPage: React.FC<InventoryPageProps> = ({
                 className="p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 flex flex-wrap items-center justify-between gap-3"
               >
                 <div>
-                  <div className="text-xs font-bold text-white">
+                  <div className="text-sm font-semibold text-white">
                     {rec.name} <span className="font-mono text-cyan-300">({rec.sku})</span>
                   </div>
                   <div className="text-[11px] text-slate-400 font-mono mt-0.5">
@@ -98,7 +96,7 @@ export const InventoryPage: React.FC<InventoryPageProps> = ({
                 {canManage && (
                   <button
                     onClick={() => procure(rec.resource_id, rec.suggested_qty)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs"
+                    className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[10px] gap-1.5 px-3 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition-colors"
                   >
                     <ShoppingCart className="w-3.5 h-3.5" />
                     <span>Auto-Procure</span>
@@ -123,7 +121,7 @@ export const InventoryPage: React.FC<InventoryPageProps> = ({
               <div>
                 <div className="flex items-center justify-between text-[10px] font-mono">
                   <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300">
-                    {r.category} • {r.zone_id}
+                    {humanize(r.category)} · {r.zone_id}
                   </span>
                   <span
                     className={`px-2 py-0.5 rounded font-bold ${
@@ -134,7 +132,7 @@ export const InventoryPage: React.FC<InventoryPageProps> = ({
                   </span>
                 </div>
 
-                <h3 className="text-sm font-bold text-white mt-2">{r.name}</h3>
+                <h3 className="text-sm font-semibold text-white mt-2">{r.name}</h3>
                 <div className="text-[11px] font-mono text-slate-400">{r.sku}</div>
 
                 <div className="grid grid-cols-3 gap-2 mt-3 p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-xs font-mono">
@@ -180,7 +178,7 @@ export const InventoryPage: React.FC<InventoryPageProps> = ({
                   />
                   <button
                     onClick={() => procure(r.id, customQty)}
-                    className="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-900 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/50 text-[11px] font-mono text-cyan-200 transition"
+                    className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[10px] flex-1 px-2.5 bg-slate-900 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/50 text-[11px] font-mono text-cyan-200 gap-1.5 font-semibold transition-colors"
                   >
                     Order ({fmtUsd(customCost, 0)})
                   </button>

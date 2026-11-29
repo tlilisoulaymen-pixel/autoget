@@ -1,0 +1,9 @@
+Your live order triggers immediately. Watch the pipeline bar overhead: intake, security screening, quoting, scheduling, and settlement unfold across eight agents.
+
+Across Overview, Growth, Work, and Inventory, your numbers adjust automatically—pipeline bookings, raw-material stock, and active manufacturing milestones stay synchronised.
+
+Here is why you can trust it. In Payments and TaxGuard, agents never invent journal numbers. Agents decide, the gateway verifies policy, and the deterministic ERPNext-grade core posts exact invoices, VAT entries, and ledger balances.
+
+Should an actuator command in IoT Command or a spending cap breach policy, Governance holds it for the owner—signed with a cryptographic SHA-256 hash.
+
+In Decision Explorer, click 'Why' on any trace, inspect the three-dimensional workflow, or speak directly to your 3D Voice Guide to navigate any screen.

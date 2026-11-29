@@ -6,9 +6,11 @@ import { User } from '../types';
 
 interface LoginPageProps {
   onAuthenticated: (user: User) => void;
+  /** Back to the landing page (optional). */
+  onBack?: () => void;
 }
 
-export const LoginPage: React.FC<LoginPageProps> = ({ onAuthenticated }) => {
+export const LoginPage: React.FC<LoginPageProps> = ({ onAuthenticated, onBack }) => {
   const [email, setEmail] = useState('owner@autoget.ai');
   const [password, setPassword] = useState('Autoget2026!');
   const [customHonorific, setCustomHonorific] = useState('Mr. X');
@@ -44,52 +46,61 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onAuthenticated }) => {
   };
 
   return (
-    <div className="min-h-screen autoget-grid-bg flex items-center justify-center p-4">
-      <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 autoget-card rounded-3xl overflow-hidden border border-cyan-500/25">
+    <div className="min-h-screen autoget-grid-bg flex items-center justify-center p-4 relative">
+      {onBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          className="absolute top-5 left-5 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400 hover:text-cyan-300"
+        >
+          ← Back to home
+        </button>
+      )}
+      <div className="mt-10 sm:mt-0 w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 autoget-card rounded-3xl overflow-hidden border border-slate-800">
         {/* Left Brand Showcase */}
-        <div className="lg:col-span-6 p-8 bg-gradient-to-br from-[#0b1329] via-[#080d1c] to-[#050811] border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col justify-between">
+        <div className="lg:col-span-6 p-8 bg-gradient-to-br from-[#1A120C] via-[#0D0F13] to-[#08090B] border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col justify-between">
           <div>
             <BrandLogo size="lg" showTagline />
-            <h1 className="mt-6 text-2xl font-extrabold text-white leading-tight">
-              The Agents Run the Company.{' '}
+            <h1 className="mt-6 text-2xl font-semibold text-white leading-tight">
+              The agents run the company.{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-400">
-                The Human Governs the Agents.
+                The human governs the agents.
               </span>
             </h1>
             <p className="mt-3 text-xs text-slate-400 leading-relaxed">
-              AUTOGEt is an offline-first autonomous enterprise operating system coordinating 6 specialized AI agents across Sales, Manufacturing Delivery, Double-Entry Treasury, OT/Cybersecurity, and Quantitative Forecasting.
+              Eight AI agents run a simulated manufacturing company. You approve what they cannot decide alone.
             </p>
 
             <div className="mt-6 space-y-2.5 text-xs">
               <div className="flex items-center gap-2.5 text-slate-300">
                 <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Permission-checked ToolGateway & SHA-256 hash-chained ledger</span>
+                <span>Every action checked, every step in a tamper-proof ledger</span>
               </div>
               <div className="flex items-center gap-2.5 text-slate-300">
                 <Sparkles className="w-4 h-4 text-purple-400 shrink-0" />
-                <span>12-field Explainable AI Decision Explorer & Live Ablation Lab</span>
+                <span>Each decision explained, with its policy and evidence</span>
               </div>
               <div className="flex items-center gap-2.5 text-slate-300">
                 <Lock className="w-4 h-4 text-cyan-400 shrink-0" />
-                <span>Three.js 3D Factory Digital Twin & Human-in-the-Loop IoT Safety</span>
+                <span>A 3D twin of the plant, with owner-approved commands</span>
               </div>
             </div>
           </div>
 
           <div className="mt-8 pt-4 border-t border-slate-800/80 text-[11px] font-mono text-slate-500">
-            100% Synthetic Data • Offline Hackathon Environment • Zero External Bank/OT Links
+            Synthetic data · runs offline · no real bank or factory links
           </div>
         </div>
 
         {/* Right Login Form */}
-        <div className="lg:col-span-6 p-8 bg-[#070b16]">
+        <div className="lg:col-span-6 p-8 bg-[#0D0F13]">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-white">Executive Governance Sign-In</h2>
+            <h2 className="text-lg font-bold text-white">Sign in</h2>
             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
               RBAC PROTECTED
             </span>
           </div>
-          <p className="text-xs text-slate-400 mt-1">Select a demo board profile or enter credentials below.</p>
+          <p className="text-xs text-slate-400 mt-1">Pick a demo profile or enter your details.</p>
 
           {/* One-Click Demo Presets */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-4">
@@ -144,7 +155,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onAuthenticated }) => {
 
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1">
-                Executive Header Greeting Name
+                Display name
               </label>
               <div className="flex items-center gap-2">
                 <UserCheck className="w-4 h-4 text-cyan-400 shrink-0" />
@@ -167,15 +178,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onAuthenticated }) => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 shadow-[0_6px_25px_rgba(6,182,212,0.35)] transition"
+              className="w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 shadow-[0_6px_25px_rgba(255,122,69,0.35)] transition"
             >
               <KeyRound className="w-4 h-4" />
-              <span>{loading ? 'Authenticating Session...' : 'Enter AUTOGEt Command OS'}</span>
+              <span>{loading ? 'Signing in…' : 'Sign in'}</span>
             </button>
           </form>
 
           <div className="mt-5 p-3 rounded-xl bg-slate-950 border border-slate-800/90 text-[11px] font-mono text-slate-400 space-y-1">
-            <div className="text-slate-300 font-semibold">Documented Hackathon Demo Credentials:</div>
+            <div className="text-slate-300 font-semibold">Demo accounts</div>
             <div>Owner: owner@autoget.ai / Autoget2026!</div>
             <div>Observer: observer@autoget.ai / AutogetObserver2026!</div>
           </div>

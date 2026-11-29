@@ -30,11 +30,11 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-xs">
-      <div className="w-full max-w-lg h-full bg-[#070b16] border-l border-slate-800 flex flex-col">
+      <div className="w-full max-w-lg h-full bg-[#0D0F13] border-l border-slate-800 flex flex-col">
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
           <div>
-            <h2 className="text-sm font-bold text-white">Critical Alerts & Predictive Intelligence</h2>
-            <p className="text-xs text-slate-400">Evidence-backed risk telemetry across Finance, Ops & OT</p>
+            <h2 className="text-sm font-semibold text-white">Alerts</h2>
+            <p className="text-xs text-slate-400">Finance, operations and factory risks</p>
           </div>
           <button onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:text-white">
             <X className="w-4 h-4" />
@@ -68,7 +68,7 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
                   </span>
                 </div>
 
-                <h3 className="text-xs font-bold text-white">{al.title}</h3>
+                <h3 className="text-sm font-semibold text-white">{al.title}</h3>
 
                 <div className="text-[11px] text-slate-200 space-y-1">
                   <div>
@@ -90,14 +90,14 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
                     {al.resolution_status === 'OPEN' && (
                       <button
                         onClick={() => updateStatus(al.id, 'ACKNOWLEDGED')}
-                        className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-200"
+                        className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[10px] px-2.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-200 gap-1.5 font-semibold transition-colors"
                       >
                         Acknowledge
                       </button>
                     )}
                     <button
                       onClick={() => updateStatus(al.id, 'RESOLVED')}
-                      className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-[11px] text-emerald-200"
+                      className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[10px] px-2.5 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-[11px] text-emerald-200 gap-1.5 font-semibold transition-colors"
                     >
                       Mark Resolved
                     </button>

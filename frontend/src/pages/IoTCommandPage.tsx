@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { apiFetch, fmtUsd } from '../api/client';
 import { PageReportHistoryBar } from '../components/PageReportHistoryBar';
+import { PageSkeleton } from '@/components/ui/kit';
 
 interface IoTCommandPageProps {
   refreshTick: number;
@@ -47,7 +48,7 @@ export const IoTCommandPage: React.FC<IoTCommandPageProps> = ({
         decision,
         comment:
           decision === 'APPROVED'
-            ? 'Authorized via AI + IoT Command Center by Human Owner.'
+            ? 'Approved by the owner.'
             : 'Cancelled actuator command.',
       }),
     });
@@ -90,7 +91,7 @@ export const IoTCommandPage: React.FC<IoTCommandPageProps> = ({
   };
 
   if (!data) {
-    return <div className="p-8 text-xs font-mono text-slate-400">Connecting to synthetic industrial fieldbus...</div>;
+    return <PageSkeleton label="Connecting to devices…" />;
   }
 
   const pendingIoT = (data.iot_approvals || []).filter((a: any) => a.status === 'PENDING');
@@ -98,26 +99,20 @@ export const IoTCommandPage: React.FC<IoTCommandPageProps> = ({
   return (
     <div className="space-y-6">
       {/* Header + HUMAN-IN-THE-LOOP ACTIVE Indicator */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-cyan-400">
-              System 2 — Synthetic Industrial OT & Cyber-Physical Command
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              HUMAN-IN-THE-LOOP ACTIVE
-            </span>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-[22px] font-semibold leading-tight text-white">IoT command</h1>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-400/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300"><span className="size-1.5 rounded-full bg-emerald-400" />Human in the loop</span>
           </div>
-          <h1 className="text-xl font-extrabold text-white mt-1">AI + IoT Command & Actuator Execution</h1>
-        </div>
+                  </div>
         <div className="flex items-center gap-2">
           {canManage && (
             <button
               onClick={simulateAttack}
-              className="px-3 py-1.5 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-xs font-semibold text-red-200"
+              className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[10px] px-3 bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-xs font-semibold text-red-200 gap-1.5 transition-colors"
             >
-              Simulate Rogue Modbus Attack
+              Simulate attack
             </button>
           )}
           <PageReportHistoryBar moduleKey="IOT" pageTitle="AI + IoT Command" />
@@ -136,7 +131,7 @@ export const IoTCommandPage: React.FC<IoTCommandPageProps> = ({
           {pendingIoT.map((ap: any) => (
             <div
               key={ap.id}
-              className="rounded-2xl border-2 border-red-500/55 bg-gradient-to-r from-red-950/45 via-[#120b18] to-slate-950 p-5 space-y-4 shadow-[0_0_35px_rgba(239,68,68,0.18)]"
+              className="rounded-2xl border-2 border-red-500/55 bg-gradient-to-r from-red-950/45 via-[#140D10] to-slate-950 p-5 space-y-4 shadow-[0_0_35px_rgba(255,107,139,0.18)]"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -151,7 +146,7 @@ export const IoTCommandPage: React.FC<IoTCommandPageProps> = ({
               </div>
 
               <div>
-                <h2 className="text-base font-extrabold text-white">
+                <h2 className="text-base font-semibold text-white">
                   Proposed Command: <span className="text-cyan-300 font-mono">{ap.proposed_action}</span>
                 </h2>
                 <p className="text-xs text-slate-300 mt-1">{ap.reason}</p>
@@ -169,7 +164,7 @@ export const IoTCommandPage: React.FC<IoTCommandPageProps> = ({
                 <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-col justify-between">
                   <div>
                     <div className="font-mono text-[10px] uppercase text-cyan-300 mb-1">
-                      Agent Recommendation & Expected Impact
+                      Recommendation
                     </div>
                     <p className="text-slate-200">{ap.recommended_decision}</p>
                   </div>
@@ -177,7 +172,7 @@ export const IoTCommandPage: React.FC<IoTCommandPageProps> = ({
                     <div className="flex items-center gap-3 mt-4">
                       <button
                         onClick={() => decideApproval(ap.id, 'APPROVED')}
-                        className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition"
+                        className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition"
                       >
                         Authorize Action
                       </button>
@@ -190,7 +185,7 @@ export const IoTCommandPage: React.FC<IoTCommandPageProps> = ({
                     </div>
                   ) : (
                     <div className="text-[11px] font-mono text-amber-300 mt-3">
-                      Observer Role: Owner authorization required to execute OT actuator.
+                      Only the owner can run this command.
                     </div>
                   )}
                 </div>
@@ -203,8 +198,8 @@ export const IoTCommandPage: React.FC<IoTCommandPageProps> = ({
       {/* Device Inventory + Actuator Staging Console */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className="lg:col-span-8 autoget-card rounded-2xl p-5">
-          <h3 className="text-sm font-bold text-white mb-3 flex items-center gap-2">
-            <Radio className="w-4 h-4 text-cyan-400" /> Industrial Fieldbus & Sensor Inventory (Synthetic OT)
+          <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+            <Radio className="w-4 h-4 text-cyan-400" /> Devices
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {(data.devices || []).map((dev: any) => (
@@ -261,9 +256,9 @@ export const IoTCommandPage: React.FC<IoTCommandPageProps> = ({
         {/* Sensitive Actuator Command Console */}
         <div className="lg:col-span-4 autoget-card rounded-2xl p-5 space-y-4">
           <div>
-            <h3 className="text-sm font-bold text-white">Sensitive OT Actuator Console</h3>
+            <h3 className="text-sm font-semibold text-white">Actuator commands</h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              All physical safety actuators stage an auditable Human-in-the-Loop request before execution.
+              Every command creates a request the owner must approve.
             </p>
           </div>
 
@@ -327,9 +322,9 @@ export const IoTCommandPage: React.FC<IoTCommandPageProps> = ({
             <button
               type="submit"
               disabled={!canManage}
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold text-xs"
+              className="w-full h-10 rounded-[10px] bg-amber-400 hover:bg-amber-300 text-[#1A1408] font-semibold text-[13px] transition-colors"
             >
-              Stage Command for Owner Authorization
+              Request approval
             </button>
           </form>
         </div>
@@ -337,12 +332,12 @@ export const IoTCommandPage: React.FC<IoTCommandPageProps> = ({
 
       {/* Post-Action Execution & Verification History */}
       <div className="autoget-card rounded-2xl p-5">
-        <h3 className="text-sm font-bold text-white mb-3">
-          Actuator Execution & Post-Action Verification Ledger
+        <h3 className="text-sm font-semibold text-white mb-3">
+          Command log
         </h3>
         {(data.execution_history || []).length === 0 ? (
           <p className="text-xs text-slate-400">
-            No actuator commands executed yet. Click "Authorize Action" on incident ESC-08-IOT07 above to execute and verify live!
+            No commands yet. Approve the open incident above to run one.
           </p>
         ) : (
           <div className="overflow-x-auto">

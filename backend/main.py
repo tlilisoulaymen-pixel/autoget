@@ -20,25 +20,48 @@ from agents.security.agent import SecurityAgent
 from agents.tax.agent import TaxGuardAgent
 from backend.auth import authenticate_user, get_current_user, require_owner, revoke_session
 from backend.llm_client import generate_llm_completion, get_llm_config
+from backend.order_intake import (
+    create_catalog_item,
+    get_order,
+    growth_overview,
+    list_orders,
+    process_order,
+    submit_order,
+    update_catalog_item,
+)
 from backend.schemas import (
     AlertStatusRequest,
+    AppModeRequest,
     ApprovalDecisionRequest,
+    BusinessIntakeRequest,
+    CatalogCreateRequest,
+    CatalogUpdateRequest,
     ChatMessageRequest,
     IoTCommandProposalRequest,
+    KycTunisianCinRequest,
     LLMCompletionRequest,
     LoginRequest,
     NeedProcessRequest,
+    OrderCreateRequest,
+    OrderProcessRequest,
     PartnerCreateRequest,
     PartnerUpdateRequest,
     PolicyUpdateRequest,
     ProcureResourceRequest,
+    ScheduledTaskCreateRequest,
+    ScheduledTaskUpdateRequest,
     SimulationStepRequest,
     TestPayableRequest,
+    UserProfileUpdateRequest,
+    UserSettingsUpdateRequest,
 )
 from database.db import (
     append_audit_ledger,
     compute_financial_summary,
     get_conn,
+    get_control_conn,
+    get_active_mode,
+    set_active_mode,
     row_to_dict,
     rows_to_dicts,
     utc_now_iso,
@@ -115,7 +138,7 @@ def login(req: LoginRequest) -> Dict[str, Any]:
     if not auth:
         raise HTTPException(status_code=401, detail="Invalid email or password.")
     if req.custom_honorific and req.custom_honorific.strip():
-        with get_conn() as conn:
+        with get_control_conn() as conn:
             conn.execute(
                 "UPDATE users SET honorific_name = ? WHERE id = ?",
                 (req.custom_honorific.strip(), auth["user"]["id"]),
@@ -137,6 +160,623 @@ def auth_me(user: Dict[str, Any] = Depends(get_current_user)) -> Dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
+# APP CONTROL — Mode, Profile, Businesses
+# ---------------------------------------------------------------------------
+@app.get("/api/app/mode")
+def get_app_mode(_user: Dict[str, Any] = Depends(get_current_user)) -> Dict[str, Any]:
+    with get_control_conn() as conn:
+        row = row_to_dict(conn.execute("SELECT active_mode, simulation_unlocked, active_business_id FROM app_control WHERE id = 1").fetchone())
+    return {
+        "mode": row["active_mode"] if row else "PRODUCTION",
+        "simulation_unlocked": bool(row["simulation_unlocked"]) if row else False,
+        "active_business_id": row["active_business_id"] if row else "BIZ-ECOM",
+    }
+
+
+@app.post("/api/app/mode")
+def set_app_mode(req: AppModeRequest, _user: Dict[str, Any] = Depends(require_owner)) -> Dict[str, Any]:
+    new_mode = set_active_mode(req.mode, unlock_simulation=(req.mode == "SIMULATION"))
+    ensure_seeded(force_reset=False)
+    return {"mode": new_mode, "ok": True}
+
+
+@app.get("/api/app/businesses")
+def list_businesses(_user: Dict[str, Any] = Depends(get_current_user)) -> Dict[str, Any]:
+    import json as _json
+    with get_control_conn() as conn:
+        rows = rows_to_dicts(conn.execute("SELECT * FROM linked_businesses ORDER BY is_active DESC, is_configured DESC").fetchall())
+    for r in rows:
+        for key in ("connectors_json", "catalog_preset_json", "default_trigger_json"):
+            if key in r:
+                try:
+                    r[key.replace("_json", "")] = _json.loads(r.pop(key))
+                except Exception:
+                    r[key.replace("_json", "")] = []
+    return {"businesses": rows}
+
+
+@app.post("/api/app/businesses/{biz_id}/activate")
+def activate_business(biz_id: str, _user: Dict[str, Any] = Depends(require_owner)) -> Dict[str, Any]:
+    import json as _json
+    from database.seed import seed_catalog_from_items, seed_production_workspace
+    ts = utc_now_iso()
+    with get_control_conn() as conn:
+        biz = row_to_dict(conn.execute("SELECT * FROM linked_businesses WHERE id = ?", (biz_id,)).fetchone())
+        if not biz:
+            raise HTTPException(status_code=404, detail=f"Business {biz_id} not found.")
+        # Deactivate all, activate selected
+        conn.execute("UPDATE linked_businesses SET is_active = 0, updated_at = ?", (ts,))
+        conn.execute("UPDATE linked_businesses SET is_active = 1, is_configured = 1, updated_at = ? WHERE id = ?", (ts, biz_id))
+        conn.execute("UPDATE app_control SET active_business_id = ?, updated_at = ? WHERE id = 1", (biz_id, ts))
+
+    # Seed catalog from preset into the operational DB (production)
+    catalog_items = _json.loads(biz.get("catalog_preset_json", "[]"))
+    starting_cash = float(biz.get("starting_cash_usd", 50000.0))
+    biz_name = biz.get("business_name", "")
+    biz_type = biz.get("business_type", "")
+    with get_conn() as conn:
+        if not conn.execute("SELECT id FROM company_state WHERE id = 1").fetchone():
+            seed_production_workspace(conn, business_name=biz_name, business_model=biz_type, starting_cash_usd=starting_cash, catalog_items=catalog_items)
+        else:
+            conn.execute(
+                "UPDATE company_state SET company_name = ?, business_model = ?, updated_at = ? WHERE id = 1",
+                (biz_name, biz_type, ts),
+            )
+            seed_catalog_from_items(conn, catalog_items, replace_if_no_orders=True)
+
+    return {"ok": True, "activated": biz_id}
+
+
+@app.post("/api/app/businesses/{biz_id}/trigger")
+def trigger_business(biz_id: str, _user: Dict[str, Any] = Depends(require_owner)) -> Dict[str, Any]:
+    import json as _json
+    ts = utc_now_iso()
+    with get_control_conn() as conn:
+        biz = row_to_dict(conn.execute("SELECT * FROM linked_businesses WHERE id = ?", (biz_id,)).fetchone())
+        if not biz:
+            raise HTTPException(status_code=404, detail=f"Business {biz_id} not found.")
+        trigger = _json.loads(biz.get("default_trigger_json", "{}"))
+        conn.execute(
+            "UPDATE linked_businesses SET trigger_count = trigger_count + 1, last_triggered_at = ?, updated_at = ? WHERE id = ?",
+            (ts, ts, biz_id),
+        )
+
+    # Submit default trigger order through the pipeline
+    from backend.order_intake import submit_order
+    with get_conn() as conn:
+        result = submit_order(
+            conn,
+            catalog_id=trigger.get("catalog_id", "CAT-001"),
+            quantity=int(trigger.get("quantity", 1)),
+            customer_id=trigger.get("customer_id"),
+            customer_name=trigger.get("customer_name"),
+            channel=trigger.get("channel", "ORDER_FORM"),
+            requested_deadline_days=int(trigger.get("requested_deadline_days", 7)),
+            requested_discount_pct=float(trigger.get("requested_discount_pct", 0.0)),
+            notes=trigger.get("notes", f"Live trigger from {biz.get('business_name', biz_id)}"),
+            submitted_by="SYSTEM_TRIGGER",
+            auto_process=True,
+        )
+
+    return {"ok": True, "order": result, "trigger": trigger}
+
+
+@app.get("/api/app/profile")
+def get_profile(user: Dict[str, Any] = Depends(get_current_user)) -> Dict[str, Any]:
+    import json as _json
+    with get_control_conn() as conn:
+        row = row_to_dict(conn.execute("SELECT * FROM user_profiles WHERE user_id = ?", (user["id"],)).fetchone())
+    if not row:
+        return {"profile": {"onboarding_completed": False}}
+    for key in ("primary_channels_json", "goals_json"):
+        if key in row:
+            try:
+                row[key.replace("_json", "")] = _json.loads(row.pop(key))
+            except Exception:
+                row[key.replace("_json", "")] = []
+    row["onboarding_completed"] = bool(row.get("onboarding_completed", 0))
+    return {"profile": row}
+
+
+@app.patch("/api/app/profile")
+def update_profile(req: UserProfileUpdateRequest, user: Dict[str, Any] = Depends(get_current_user)) -> Dict[str, Any]:
+    import json as _json
+    from database.seed import seed_catalog_from_items, seed_production_workspace
+    ts = utc_now_iso()
+    updates: Dict[str, Any] = {"updated_at": ts}
+    if req.full_name is not None:
+        updates["full_name"] = req.full_name.strip()
+    if req.role_title is not None:
+        updates["role_title"] = req.role_title.strip()
+    if req.business_name is not None:
+        updates["business_name"] = req.business_name.strip()
+    if req.business_type is not None:
+        updates["business_type"] = req.business_type.strip()
+    if req.team_size is not None:
+        updates["team_size"] = req.team_size
+    if req.monthly_revenue_target_usd is not None:
+        updates["monthly_revenue_target_usd"] = req.monthly_revenue_target_usd
+    if req.primary_channels is not None:
+        updates["primary_channels_json"] = _json.dumps(req.primary_channels)
+    if req.goals is not None:
+        updates["goals_json"] = _json.dumps(req.goals)
+    if req.onboarding_completed is not None:
+        updates["onboarding_completed"] = 1 if req.onboarding_completed else 0
+
+    type_to_biz = {
+        "ECOMMERCE_D2C": "BIZ-ECOM",
+        "SAAS_AGENCY": "BIZ-SAAS",
+        "B2B_MANUFACTURING": "BIZ-MFG",
+        "WHOLESALE_DIST": "BIZ-WHOLE",
+    }
+    target_biz_id = type_to_biz.get(req.business_type or "", "")
+
+    set_clause = ", ".join(f"{k} = ?" for k in updates)
+    vals = list(updates.values()) + [user["id"]]
+    with get_control_conn() as conn:
+        conn.execute(f"UPDATE user_profiles SET {set_clause} WHERE user_id = ?", vals)
+
+        # Sync user display name & honorific so TopHeader/Auth always reflect onboarding name
+        if req.full_name is not None and req.full_name.strip():
+            clean_name = req.full_name.strip()
+            conn.execute(
+                "UPDATE users SET full_name = ?, honorific_name = ? WHERE id = ?",
+                (clean_name, clean_name, user["id"]),
+            )
+
+        # Sync active business preset & custom business name
+        if target_biz_id:
+            conn.execute("UPDATE linked_businesses SET is_active = 0, updated_at = ?", (ts,))
+            conn.execute(
+                "UPDATE linked_businesses SET is_active = 1, is_configured = 1, updated_at = ? WHERE id = ?",
+                (ts, target_biz_id),
+            )
+            conn.execute("UPDATE app_control SET active_business_id = ?, updated_at = ? WHERE id = 1", (target_biz_id, ts))
+
+        ctrl = row_to_dict(conn.execute("SELECT active_business_id FROM app_control WHERE id = 1").fetchone())
+        active_biz_id = target_biz_id or (ctrl["active_business_id"] if ctrl else "BIZ-ECOM")
+
+        if req.business_name is not None and req.business_name.strip():
+            conn.execute(
+                "UPDATE linked_businesses SET business_name = ?, updated_at = ? WHERE id = ?",
+                (req.business_name.strip(), ts, active_biz_id),
+            )
+
+        biz_row = row_to_dict(conn.execute("SELECT * FROM linked_businesses WHERE id = ?", (active_biz_id,)).fetchone())
+        updated_user = row_to_dict(
+            conn.execute("SELECT id, email, full_name, honorific_name, role, created_at FROM users WHERE id = ?", (user["id"],)).fetchone()
+        )
+
+    # Sync operational company_state & catalog if in Production / DB exists
+    if biz_row:
+        biz_name = (req.business_name or "").strip() or biz_row.get("business_name", "AUTOGEt")
+        biz_model = biz_row.get("business_type", req.business_type or "Autonomous Operations")
+        catalog_items = _json.loads(biz_row.get("catalog_preset_json", "[]"))
+        with get_conn() as conn:
+            if not conn.execute("SELECT id FROM company_state WHERE id = 1").fetchone():
+                seed_production_workspace(
+                    conn,
+                    business_name=biz_name,
+                    business_model=biz_model,
+                    starting_cash_usd=float(biz_row.get("starting_cash_usd", 50000.0)),
+                    catalog_items=catalog_items,
+                )
+            else:
+                conn.execute(
+                    "UPDATE company_state SET company_name = ?, business_model = ?, updated_at = ? WHERE id = 1",
+                    (biz_name, biz_model, ts),
+                )
+                seed_catalog_from_items(conn, catalog_items, replace_if_no_orders=True)
+
+    return {
+        "ok": True,
+        "user": updated_user,
+        "active_business_id": active_biz_id,
+        "profile": get_profile(updated_user or user)["profile"],
+    }
+
+
+@app.get("/api/kyc/status")
+def kyc_status(user: Dict[str, Any] = Depends(get_current_user)) -> Dict[str, Any]:
+    from backend.kyc import get_latest_kyc_status
+    return get_latest_kyc_status(user)
+
+
+@app.post("/api/kyc/verify-tunisian-cin")
+def verify_kyc_tunisian_cin(
+    req: KycTunisianCinRequest,
+    user: Dict[str, Any] = Depends(get_current_user),
+) -> Dict[str, Any]:
+    from backend.kyc import verify_tunisian_kyc
+    try:
+        return verify_tunisian_kyc(user, req.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/api/app/settings")
+def get_user_settings(user: Dict[str, Any] = Depends(get_current_user)) -> Dict[str, Any]:
+    from backend.llm_client import _mask_key, get_llm_config
+    ts = utc_now_iso()
+    with get_control_conn() as conn:
+        row = row_to_dict(conn.execute("SELECT * FROM user_settings WHERE user_id = ?", (user["id"],)).fetchone())
+        if not row:
+            conn.execute(
+                """
+                INSERT INTO user_settings (
+                    user_id, groq_api_key, llm_provider, llm_model, llm_endpoint_url,
+                    webhook_base_url, auto_process_orders, email_notifications, compact_ui, updated_at
+                ) VALUES (?, '', 'groq', 'llama-3.3-70b-versatile', 'https://api.groq.com/openai/v1/chat/completions',
+                    'http://127.0.0.1:8000/api/orders', 1, 1, 0, ?)
+                """,
+                (user["id"], ts),
+            )
+            row = row_to_dict(conn.execute("SELECT * FROM user_settings WHERE user_id = ?", (user["id"],)).fetchone())
+    cfg = get_llm_config()
+    raw_key = (row.get("groq_api_key") or "").strip()
+    return {
+        "settings": {
+            "user_id": user["id"],
+            "has_custom_api_key": bool(raw_key),
+            "masked_api_key": _mask_key(raw_key) if raw_key else cfg.get("masked_api_key", "NOT_CONFIGURED"),
+            "llm_provider": row.get("llm_provider", "groq"),
+            "llm_model": row.get("llm_model", cfg.get("model", "llama-3.3-70b-versatile")),
+            "llm_endpoint_url": row.get("llm_endpoint_url", cfg.get("endpoint_url", "https://api.groq.com/openai/v1/chat/completions")),
+            "webhook_base_url": row.get("webhook_base_url", "http://127.0.0.1:8000/api/orders"),
+            "auto_process_orders": bool(row.get("auto_process_orders", 1)),
+            "email_notifications": bool(row.get("email_notifications", 1)),
+            "compact_ui": bool(row.get("compact_ui", 0)),
+            "updated_at": row.get("updated_at", ts),
+        }
+    }
+
+
+@app.patch("/api/app/settings")
+def update_user_settings(req: UserSettingsUpdateRequest, user: Dict[str, Any] = Depends(get_current_user)) -> Dict[str, Any]:
+    import os as _os
+    ts = utc_now_iso()
+    with get_control_conn() as conn:
+        existing = conn.execute("SELECT user_id FROM user_settings WHERE user_id = ?", (user["id"],)).fetchone()
+        if not existing:
+            conn.execute(
+                "INSERT INTO user_settings (user_id, updated_at) VALUES (?, ?)",
+                (user["id"], ts),
+            )
+        updates: Dict[str, Any] = {"updated_at": ts}
+        if req.groq_api_key is not None and req.groq_api_key.strip() and "..." not in req.groq_api_key:
+            updates["groq_api_key"] = req.groq_api_key.strip()
+            _os.environ["GROQ_API_KEY"] = req.groq_api_key.strip()
+        if req.llm_provider is not None:
+            updates["llm_provider"] = req.llm_provider.strip()
+        if req.llm_model is not None:
+            updates["llm_model"] = req.llm_model.strip()
+            _os.environ["GROQ_MODEL"] = req.llm_model.strip()
+        if req.llm_endpoint_url is not None:
+            updates["llm_endpoint_url"] = req.llm_endpoint_url.strip()
+            _os.environ["GROQ_BASE_URL"] = req.llm_endpoint_url.strip()
+        if req.webhook_base_url is not None:
+            updates["webhook_base_url"] = req.webhook_base_url.strip()
+        if req.auto_process_orders is not None:
+            updates["auto_process_orders"] = 1 if req.auto_process_orders else 0
+        if req.email_notifications is not None:
+            updates["email_notifications"] = 1 if req.email_notifications else 0
+        if req.compact_ui is not None:
+            updates["compact_ui"] = 1 if req.compact_ui else 0
+
+        set_clause = ", ".join(f"{k} = ?" for k in updates)
+        vals = list(updates.values()) + [user["id"]]
+        conn.execute(f"UPDATE user_settings SET {set_clause} WHERE user_id = ?", vals)
+    return get_user_settings(user)
+
+
+@app.post("/api/app/businesses/intake")
+def intake_custom_business(req: BusinessIntakeRequest, _user: Dict[str, Any] = Depends(require_owner)) -> Dict[str, Any]:
+    """Agent-powered business intake: converts user's raw business details into canonical AUTOGEt JSON schema."""
+    import json as _json
+    import re as _re
+    from database.seed import seed_catalog_from_items, seed_production_workspace
+
+    ts = utc_now_iso()
+    biz_id = f"BIZ-{uuid.uuid4().hex[:6].upper()}"
+    preset_key = f"CUSTOM_{_re.sub(r'[^A-Z0-9]+', '_', req.business_name.upper()).strip('_')[:18]}_{uuid.uuid4().hex[:4].upper()}"
+
+    # Parse connectors deterministically first
+    connector_map = {
+        "stripe": ("Stripe Checkout", "Payments & Invoicing", "checkout.session.completed"),
+        "shopify": ("Shopify Plus", "Storefront Orders", "orders/create"),
+        "odoo": ("Odoo ERP", "Sales Orders & Inventory", "sale.order.confirmed"),
+        "hubspot": ("HubSpot CRM", "Deal Won Pipeline", "deal.closed_won"),
+        "fedex": ("FedEx Supply Chain", "Fulfillment & Tracking", "shipment.dispatched"),
+        "aws": ("Amazon Web Services", "Cloud & Webhooks", "infra.provision"),
+        "adyen": ("Adyen Treasury", "SEPA & Card Payouts", "payout.settled"),
+        "taxjar": ("TaxJar Compliance", "VAT & Sales Tax", "tax.calculate"),
+    }
+    raw_conns = [c.strip() for c in req.connectors_input.split(",") if c.strip()]
+    connectors: List[Dict[str, Any]] = []
+    for rc in raw_conns[:6]:
+        key = rc.lower().split()[0]
+        if key in connector_map:
+            cname, crole, ctrig = connector_map[key]
+            connectors.append({"id": key, "name": cname, "role": crole, "trigger": ctrig, "connected": True})
+        else:
+            connectors.append({"id": key, "name": rc, "role": "Custom Webhook Source", "trigger": f"{key}.event", "connected": True})
+    if not connectors:
+        connectors.append({"id": "stripe", "name": "Stripe Checkout", "role": "Payments", "trigger": "checkout.session.completed", "connected": True})
+
+    # Parse products/services or ask LLM agent to structure them
+    catalog_preset: List[Any] = []
+    conversion_agent = "GROWTH-001 (Deterministic Schema Mapper)"
+    llm_cfg = get_llm_config()
+    if llm_cfg.get("live_enabled"):
+        prompt = (
+            f"Convert this business intake into a JSON object with keys 'tagline' (short 1-line string) and "
+            f"'catalog' (array of 2-4 objects each with: sku, name, kind ('PRODUCT' or 'SERVICE'), category, description, "
+            f"unit_label, unit_price_usd (number), unit_cost_usd (number), lead_time_days (int)).\n"
+            f"Business Name: {req.business_name}\nType: {req.business_type}\n"
+            f"Description: {req.raw_description}\nProducts/Services: {req.products_input}\n"
+            f"Return ONLY valid JSON."
+        )
+        llm_res = generate_llm_completion(prompt, agent_id="GROWTH-001", temperature=0.1, max_tokens=700, include_company_context=False)
+        if llm_res.get("ok") and llm_res.get("reply"):
+            try:
+                raw_txt = llm_res["reply"].strip()
+                m = _re.search(r"\{.*\}", raw_txt, _re.DOTALL)
+                parsed = _json.loads(m.group(0) if m else raw_txt)
+                for idx, item in enumerate(parsed.get("catalog", [])[:5], start=1):
+                    catalog_preset.append([
+                        f"CAT-{idx:03d}",
+                        str(item.get("sku") or f"SKU-{idx:03d}")[:24],
+                        str(item.get("name") or f"{req.business_name} Offering {idx}")[:90],
+                        "SERVICE" if str(item.get("kind", "")).upper() == "SERVICE" else "PRODUCT",
+                        str(item.get("category") or "CUSTOM_OPS").upper()[:30],
+                        str(item.get("description") or req.raw_description[:140]),
+                        str(item.get("unit_label") or "unit")[:20],
+                        float(item.get("unit_price_usd") or 250.0),
+                        float(item.get("unit_cost_usd") or 110.0),
+                        max(1, min(30, int(item.get("lead_time_days") or 5))),
+                        1,
+                        250,
+                        ["Intake Validation", "Fulfillment"],
+                        [],
+                    ])
+                conversion_agent = f"GROWTH-001 ({llm_res.get('model', 'Groq LLM')})"
+            except Exception:
+                catalog_preset = []
+
+    if not catalog_preset:
+        lines = [ln.strip() for ln in _re.split(r"[\n,;]+", req.products_input) if ln.strip()]
+        if not lines:
+            lines = [f"{req.business_name} Core Package", f"{req.business_name} Priority SLA"]
+        for idx, line in enumerate(lines[:5], start=1):
+            is_srv = any(w in line.lower() for w in ("service", "setup", "plan", "retainer", "audit", "sla", "support", "consult"))
+            catalog_preset.append([
+                f"CAT-{idx:03d}",
+                f"CUS-{idx:03d}",
+                line[:90],
+                "SERVICE" if is_srv else "PRODUCT",
+                _re.sub(r"[^A-Z0-9]+", "_", req.business_type.upper()).strip("_")[:24] or "CUSTOM",
+                f"Ingested from {req.business_name}: {req.raw_description[:120]}",
+                "plan" if is_srv else "unit",
+                float(490.0 if is_srv else 280.0),
+                float(180.0 if is_srv else 120.0),
+                3 if is_srv else 5,
+                1,
+                300,
+                ["Order Intake", "Delivery Execution"],
+                [],
+            ])
+
+    default_trigger = {
+        "source_connector": connectors[0]["name"],
+        "channel": "ORDER_FORM",
+        "catalog_id": "CAT-001",
+        "quantity": 3,
+        "customer_id": "PTN-CUST-01",
+        "requested_deadline_days": 6,
+        "requested_discount_pct": 0.0,
+        "notes": f"Live ingested webhook from {connectors[0]['name']} for {req.business_name}.",
+    }
+    tagline = f"{req.business_type} · {len(catalog_preset)} ingested offerings via {connectors[0]['name']}"
+
+    ingested_json = {
+        "schema_version": "autoget.business.v1",
+        "business_id": biz_id,
+        "preset_key": preset_key,
+        "business_name": req.business_name.strip(),
+        "business_type": req.business_type.strip(),
+        "starting_cash_usd": req.starting_cash_usd,
+        "ingested_by_agent": conversion_agent,
+        "connectors": connectors,
+        "catalog_preset": catalog_preset,
+        "default_trigger": default_trigger,
+    }
+
+    with get_control_conn() as conn:
+        if req.activate_immediately:
+            conn.execute("UPDATE linked_businesses SET is_active = 0, updated_at = ?", (ts,))
+            conn.execute("UPDATE app_control SET active_business_id = ?, updated_at = ? WHERE id = 1", (biz_id, ts))
+        conn.execute(
+            """
+            INSERT INTO linked_businesses (
+                id, preset_key, business_name, business_type, tagline,
+                is_configured, is_active, starting_cash_usd,
+                connectors_json, catalog_preset_json, default_trigger_json,
+                trigger_count, updated_at
+            ) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, 0, ?)
+            """,
+            (
+                biz_id,
+                preset_key,
+                req.business_name.strip(),
+                req.business_type.strip(),
+                tagline,
+                1 if req.activate_immediately else 0,
+                req.starting_cash_usd,
+                _json.dumps(connectors),
+                _json.dumps(catalog_preset),
+                _json.dumps(default_trigger),
+                ts,
+            ),
+        )
+
+    if req.activate_immediately:
+        with get_conn() as conn:
+            if not conn.execute("SELECT id FROM company_state WHERE id = 1").fetchone():
+                seed_production_workspace(
+                    conn,
+                    business_name=req.business_name.strip(),
+                    business_model=req.business_type.strip(),
+                    starting_cash_usd=req.starting_cash_usd,
+                    catalog_items=catalog_preset,
+                )
+            else:
+                conn.execute(
+                    "UPDATE company_state SET company_name = ?, business_model = ?, updated_at = ? WHERE id = 1",
+                    (req.business_name.strip(), req.business_type.strip(), ts),
+                )
+                seed_catalog_from_items(conn, catalog_preset, replace_if_no_orders=True)
+
+    return {"ok": True, "business_id": biz_id, "ingested_json": ingested_json}
+
+
+@app.post("/api/app/simulation/run")
+def run_simulation_mode_30d(
+    reset_first: bool = Query(default=False),
+    initial_days: int = Query(default=1, ge=0, le=30),
+    _user: Dict[str, Any] = Depends(require_owner),
+) -> Dict[str, Any]:
+    """Switch to SIMULATION mode, ensure 30-day dataset is ready, and optionally step initial days."""
+    set_active_mode("SIMULATION", unlock_simulation=True)
+    ensure_seeded(force_reset=reset_first)
+    step_res = None
+    if initial_days > 0:
+        with get_conn() as conn:
+            step_res = step_simulation_days(conn, days=initial_days)
+    with get_conn() as conn:
+        fin = compute_financial_summary(conn)
+    return {"ok": True, "mode": "SIMULATION", "financial": fin, "step": step_res}
+
+
+# ---------------------------------------------------------------------------
+# TASK CALENDAR
+# ---------------------------------------------------------------------------
+@app.get("/api/calendar/tasks")
+def list_calendar_tasks(
+    month: Optional[str] = Query(default=None, description="Optional YYYY-MM prefix filter"),
+    status: Optional[str] = Query(default=None),
+    _user: Dict[str, Any] = Depends(get_current_user),
+) -> Dict[str, Any]:
+    with get_conn() as conn:
+        sql = "SELECT * FROM scheduled_tasks WHERE 1=1"
+        params: List[Any] = []
+        if month:
+            sql += " AND scheduled_date LIKE ?"
+            params.append(f"{month}%")
+        if status:
+            sql += " AND status = ?"
+            params.append(status)
+        sql += " ORDER BY scheduled_date ASC, scheduled_time ASC"
+        tasks = rows_to_dicts(conn.execute(sql, params).fetchall())
+        agents = rows_to_dicts(conn.execute(f"SELECT id, codename, role FROM agents ORDER BY {AGENT_DISPLAY_ORDER}").fetchall())
+        return {"tasks": tasks, "agents": agents}
+
+
+@app.post("/api/calendar/tasks")
+def create_calendar_task(
+    req: ScheduledTaskCreateRequest,
+    user: Dict[str, Any] = Depends(require_owner),
+) -> Dict[str, Any]:
+    ts = utc_now_iso()
+    task_id = f"TSK-{uuid.uuid4().hex[:6].upper()}"
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT INTO scheduled_tasks (
+                id, title, description, assigned_agent_id, scheduled_date, scheduled_time,
+                sim_day, duration_mins, priority, category, status, created_by, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'SCHEDULED', ?, ?, ?)
+            """,
+            (
+                task_id,
+                req.title.strip(),
+                req.description.strip(),
+                req.assigned_agent_id,
+                req.scheduled_date,
+                req.scheduled_time,
+                req.sim_day,
+                req.duration_mins,
+                req.priority,
+                req.category.strip().upper() or "OPERATIONS",
+                user.get("email", "OWNER"),
+                ts,
+                ts,
+            ),
+        )
+        append_audit_ledger(
+            conn,
+            sim_day=req.sim_day,
+            module="CALENDAR",
+            actor=user.get("email", "OWNER"),
+            action="TASK_SCHEDULED",
+            entity_id=task_id,
+            previous_state="NONE",
+            new_state=f"SCHEDULED ({req.scheduled_date} {req.scheduled_time} -> {req.assigned_agent_id})",
+            reason=req.title.strip(),
+            outcome="SUCCESS",
+            permission_check="OWNER_VERIFIED",
+            created_at=ts,
+        )
+        task = row_to_dict(conn.execute("SELECT * FROM scheduled_tasks WHERE id = ?", (task_id,)).fetchone())
+    return {"ok": True, "task": task}
+
+
+@app.patch("/api/calendar/tasks/{task_id}")
+def update_calendar_task(
+    task_id: str,
+    req: ScheduledTaskUpdateRequest,
+    user: Dict[str, Any] = Depends(require_owner),
+) -> Dict[str, Any]:
+    ts = utc_now_iso()
+    updates: Dict[str, Any] = {"updated_at": ts}
+    if req.title is not None:
+        updates["title"] = req.title.strip()
+    if req.description is not None:
+        updates["description"] = req.description.strip()
+    if req.assigned_agent_id is not None:
+        updates["assigned_agent_id"] = req.assigned_agent_id
+    if req.scheduled_date is not None:
+        updates["scheduled_date"] = req.scheduled_date
+    if req.scheduled_time is not None:
+        updates["scheduled_time"] = req.scheduled_time
+    if req.priority is not None:
+        updates["priority"] = req.priority
+    if req.status is not None:
+        updates["status"] = req.status
+
+    with get_conn() as conn:
+        existing = row_to_dict(conn.execute("SELECT * FROM scheduled_tasks WHERE id = ?", (task_id,)).fetchone())
+        if not existing:
+            raise HTTPException(status_code=404, detail=f"Task {task_id} not found.")
+        set_clause = ", ".join(f"{k} = ?" for k in updates)
+        conn.execute(f"UPDATE scheduled_tasks SET {set_clause} WHERE id = ?", list(updates.values()) + [task_id])
+        task = row_to_dict(conn.execute("SELECT * FROM scheduled_tasks WHERE id = ?", (task_id,)).fetchone())
+    return {"ok": True, "task": task}
+
+
+@app.delete("/api/calendar/tasks/{task_id}")
+def delete_calendar_task(
+    task_id: str,
+    _user: Dict[str, Any] = Depends(require_owner),
+) -> Dict[str, Any]:
+    with get_conn() as conn:
+        existing = conn.execute("SELECT id FROM scheduled_tasks WHERE id = ?", (task_id,)).fetchone()
+        if not existing:
+            raise HTTPException(status_code=404, detail=f"Task {task_id} not found.")
+        conn.execute("DELETE FROM scheduled_tasks WHERE id = ?", (task_id,))
+    return {"ok": True, "deleted": task_id}
+
+
+# ---------------------------------------------------------------------------
 # PERSISTENT SHELL & OVERVIEW
 # ---------------------------------------------------------------------------
 @app.get("/api/shell")
@@ -150,11 +790,45 @@ def get_shell_state(_user: Dict[str, Any] = Depends(get_current_user)) -> Dict[s
         pending_approvals = rows_to_dicts(
             conn.execute("SELECT * FROM approvals WHERE status = 'PENDING' ORDER BY id DESC").fetchall()
         )
+        active_project = row_to_dict(
+            conn.execute(
+                "SELECT id, title, customer_name, lifecycle_stage, status, progress_pct, deadline_day, updated_at "
+                "FROM projects ORDER BY CASE status WHEN 'ACTIVE' THEN 1 WHEN 'DELAYED' THEN 2 WHEN 'PENDING' THEN 3 ELSE 4 END, updated_at DESC LIMIT 1"
+            ).fetchone()
+        )
+        recent_handoffs = rows_to_dicts(
+            conn.execute(
+                "SELECT from_agent_id, to_agent_id, subject, message_type, sim_day "
+                "FROM agent_messages ORDER BY id DESC LIMIT 4"
+            ).fetchall()
+        )
+        stages = [
+            "CUSTOMER_REQUEST",
+            "ANALYSIS",
+            "QUOTATION",
+            "APPROVAL",
+            "RESOURCE_ALLOCATION",
+            "EXECUTION",
+            "QUALITY_VERIFICATION",
+            "DELIVERY",
+            "INVOICE",
+            "PAYMENT",
+        ]
+        current_stage = active_project["lifecycle_stage"] if active_project else None
+        stage_index = stages.index(current_stage) if current_stage in stages else -1
         return {
             "financial": fin,
             "agents": agents,
             "alerts": alerts,
             "pending_approvals": pending_approvals,
+            "pipeline": {
+                "stages": stages,
+                "current_stage": current_stage,
+                "stage_index": stage_index,
+                "total_stages": len(stages),
+                "active_project": active_project,
+                "recent_handoffs": recent_handoffs,
+            },
         }
 
 
@@ -368,6 +1042,114 @@ def process_need(need_id: str, req: NeedProcessRequest, _user: Dict[str, Any] = 
             requested_discount_pct=req.requested_discount_pct,
             requested_deadline_days=req.requested_deadline_days,
         )
+
+
+# ---------------------------------------------------------------------------
+# ORDER INTAKE (CATALOG + CUSTOMER ORDER FLOW) & GROWTH GENERATION
+# ---------------------------------------------------------------------------
+@app.get("/api/orders")
+def get_orders(_user: Dict[str, Any] = Depends(get_current_user)) -> Dict[str, Any]:
+    with get_conn() as conn:
+        return list_orders(conn)
+
+
+@app.post("/api/orders")
+def create_order(req: OrderCreateRequest, user: Dict[str, Any] = Depends(require_owner)) -> Dict[str, Any]:
+    with get_conn() as conn:
+        try:
+            return submit_order(
+                conn,
+                catalog_id=req.catalog_id,
+                quantity=req.quantity,
+                customer_id=req.customer_id,
+                customer_name=req.customer_name,
+                channel=req.channel,
+                requested_deadline_days=req.requested_deadline_days,
+                requested_discount_pct=req.requested_discount_pct,
+                notes=req.notes,
+                submitted_by=user["honorific_name"],
+                auto_process=req.auto_process,
+            )
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/orders/{order_id}/process")
+def run_order_workflow(
+    order_id: str,
+    req: OrderProcessRequest,
+    _user: Dict[str, Any] = Depends(require_owner),
+) -> Dict[str, Any]:
+    with get_conn() as conn:
+        try:
+            result = process_order(
+                conn,
+                order_id=order_id,
+                requested_discount_pct=req.requested_discount_pct,
+                requested_deadline_days=req.requested_deadline_days,
+            )
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"order": get_order(conn, order_id), "workflow_result": result}
+
+
+@app.post("/api/catalog")
+def add_catalog_item(req: CatalogCreateRequest, user: Dict[str, Any] = Depends(require_owner)) -> Dict[str, Any]:
+    with get_conn() as conn:
+        try:
+            item = create_catalog_item(
+                conn,
+                sku=req.sku,
+                name=req.name,
+                kind=req.kind,
+                category=req.category,
+                description=req.description,
+                unit_label=req.unit_label,
+                unit_price_usd=req.unit_price_usd,
+                unit_cost_usd=req.unit_cost_usd,
+                lead_time_days=req.lead_time_days,
+                min_order_qty=req.min_order_qty,
+                max_order_qty=req.max_order_qty,
+                requested_services=req.requested_services,
+                required_materials=[m.model_dump() for m in req.required_materials],
+                actor=user["honorific_name"],
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"item": item}
+
+
+@app.patch("/api/catalog/{catalog_id}")
+def edit_catalog_item(
+    catalog_id: str,
+    req: CatalogUpdateRequest,
+    user: Dict[str, Any] = Depends(require_owner),
+) -> Dict[str, Any]:
+    with get_conn() as conn:
+        try:
+            return {
+                "item": update_catalog_item(
+                    conn,
+                    catalog_id=catalog_id,
+                    status=req.status,
+                    unit_price_usd=req.unit_price_usd,
+                    actor=user["honorific_name"],
+                )
+            }
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/growth")
+def get_growth(_user: Dict[str, Any] = Depends(get_current_user)) -> Dict[str, Any]:
+    with get_conn() as conn:
+        return growth_overview(conn)
 
 
 # ---------------------------------------------------------------------------
@@ -1023,7 +1805,38 @@ def execute_all_scenarios(_user: Dict[str, Any] = Depends(require_owner)) -> Dic
 # ---------------------------------------------------------------------------
 @app.post("/api/chat")
 def executive_chat(req: ChatMessageRequest, user: Dict[str, Any] = Depends(get_current_user)) -> Dict[str, Any]:
+    import re as _re
     q = req.message.lower().strip()
+    nav_rules: List[tuple[tuple[str, ...], str, str]] = [
+        (("calendar", "schedule", "agenda"), "calendar", "Calendar & Task Scheduler"),
+        (("agent map", "pipeline", "workflow map"), "agent-map", "Agent Workflow Map"),
+        (("3d workflow", "workflow 3d", "three d"), "workflow-3d", "3D Workflow View"),
+        (("order intake", "orders", "new order", "order"), "order-intake", "Order Intake"),
+        (("overview", "home", "dashboard", "command center"), "overview", "Command Overview"),
+        (("growth", "marketing", "campaign"), "growth", "Growth Engine"),
+        (("partner", "supplier", "vendor", "stripe", "odoo"), "partners", "Partners & Connectors"),
+        (("work", "projects", "production", "tasks"), "work", "Work & Projects"),
+        (("needs", "leads", "opportunities", "marketplace"), "needs", "Needs & Leads"),
+        (("inventory", "stock", "warehouse", "materials"), "inventory", "Inventory"),
+        (("payment", "invoice", "ledger", "payout", "vat", "tax"), "payments", "Payments & Tax Ledger"),
+        (("revenue", "forecast", "charts", "profit"), "revenue", "Revenue & Forecasts"),
+        (("agent network", "multi agent", "multi-agent", "network"), "agent-network", "Multi-Agent Network"),
+        (("iot", "factory", "telemetry", "sensor", "device"), "iot", "IoT Command Center"),
+        (("decision", "audit", "trace", "explorer"), "decisions", "Decision Explorer"),
+        (("governance", "approval", "board", "policy"), "governance", "Governance Queue"),
+        (("tracking", "track", "shipment", "delivery"), "tracking", "Tracking Center"),
+        (("demo lab", "scenario", "ablation", "stress test"), "demo-lab", "Scenario Demo Lab"),
+    ]
+    nav_triggers = ("go to", "open", "navigate", "show me", "take me to", "switch to", "visit", "move to")
+    detected_nav: Optional[str] = None
+    detected_nav_label: Optional[str] = None
+    if any(t in q for t in nav_triggers):
+        for keywords, page_key, page_label in nav_rules:
+            if any(k in q for k in keywords):
+                detected_nav = page_key
+                detected_nav_label = page_label
+                break
+
     with get_conn() as conn:
         fin = compute_financial_summary(conn)
         bi = IntelligenceAgent.generate_forecasts_and_insights(conn, horizon_days=14)
@@ -1037,8 +1850,32 @@ def executive_chat(req: ChatMessageRequest, user: Dict[str, Any] = Depends(get_c
 
         links: List[Dict[str, str]] = []
         answer = ""
+        navigate_to: Optional[str] = detected_nav
 
-        if any(w in q for w in ["cash", "balance", "liquidity", "treasury", "how much money"]):
+        if detected_nav and detected_nav_label:
+            answer = (
+                f"Opening **{detected_nav_label}** right now, **{user['honorific_name']}**. "
+                f"You are on Day {fin['current_day']} with `${fin['available_cash']:,.2f}` available cash and {len(alerts)} open alerts."
+            )
+            links = [{"label": f"Open {detected_nav_label}", "page": detected_nav}]
+
+        elif any(w in q for w in ["explain", "guide", "what is this page", "this page", "tour", "help me"]):
+            page_guides = {
+                "overview": f"You are on the **Command Overview**. Available cash is `${fin['available_cash']:,.2f}`, active projects `{len(projects)}`, and `{len(approvals)}` decisions await board approval.",
+                "agent-map": "You are on the **Agent Workflow Map**, showing how your 8 autonomous agents hand off orders, security checks, stock reservations, invoices, and taxes across external tools.",
+                "calendar": "You are on the **Calendar & Task Scheduler**, where you can assign and track scheduled operations across any of your 8 autonomous agents.",
+                "order-intake": "You are on **Order Intake**, where inbound orders enter the pipeline and pass through Security, Growth, Delivery, Resource, Finance, and TaxGuard.",
+                "payments": "You are on the **Payments & Tax Ledger**, tracking settled payouts, blocked fraud invoices, and TaxGuard VAT filings.",
+                "governance": f"You are on the **Governance Queue**, with `{len(approvals)}` pending owner approvals and `{fin['escalations_used_month']}/{fin['escalation_monthly_limit']}` monthly escalations used.",
+                "iot": f"You are on the **IoT Command Center**, monitoring live factory floor devices and `{len(alerts)}` active operational alerts.",
+            }
+            answer = page_guides.get(
+                req.current_page,
+                f"You are viewing **{req.current_page.replace('-', ' ').title()}** on Day {fin['current_day']}. Available cash is `${fin['available_cash']:,.2f}` with {len(alerts)} open alerts. Say 'open calendar' or 'open agent map' anytime to navigate.",
+            )
+            links = [{"label": "Command Overview", "page": "overview"}, {"label": "Open Agent Map", "page": "agent-map"}]
+
+        elif any(w in q for w in ["cash", "balance", "liquidity", "treasury", "how much money"]):
             answer = (
                 f"**Current Cash Position (Day {fin['current_day']}):**\n"
                 f"- **Total Cash Balance:** `${fin['total_cash']:,.2f}` (`{fin['cash_runway_days']}d` runway)\n"
@@ -1133,7 +1970,7 @@ def executive_chat(req: ChatMessageRequest, user: Dict[str, Any] = Depends(get_c
                 answer = f"**Active Company Risk & Alert Feed ({len(alerts)} unresolved):**\n{lines}"
             else:
                 answer = "All factory zones and financial rails are currently operating with zero unresolved critical alerts."
-            links = [{"label": "Open AI + IoT Command", "page": "iot"}, {"label": "Open 3D Digital Twin", "page": "digital-twin"}]
+            links = [{"label": "Open AI + IoT Command", "page": "iot"}, {"label": "Open 3D Workflow", "page": "workflow-3d"}]
 
         elif any(w in q for w in ["forecast", "next month", "predict", "future", "runway"]):
             answer = (
@@ -1164,33 +2001,49 @@ def executive_chat(req: ChatMessageRequest, user: Dict[str, Any] = Depends(get_c
         llm_usage: Optional[Dict[str, Any]] = None
 
         if req.use_live_llm:
+            valid_pages = ", ".join(p for _, p, _ in nav_rules)
             llm_res = generate_llm_completion(
                 req.message,
                 conn=conn,
                 system_prompt=(
-                    f"Address the company owner as {user['honorific_name']}. "
+                    f"You are the AUTOGET 3D Voice Guide Assistant speaking aloud to {user['honorific_name']}. "
                     f"User is currently viewing module '{req.current_page}'. "
+                    f"Keep responses crisp, conversational, and concise (2-4 short sentences) so they sound natural when spoken via text-to-speech. "
+                    f"If the user asks to open or navigate to another module, append [[NAVIGATE:<page_key>]] at the very end using one of: {valid_pages}. "
                     f"Verified reference baseline to preserve exact numbers and terms:\n{answer}"
                 ),
                 agent_id="CEO-001",
                 temperature=0.2,
-                max_tokens=850,
+                max_tokens=450,
                 include_company_context=True,
             )
             if llm_res.get("ok") and llm_res.get("reply"):
-                answer = llm_res["reply"]
+                raw_reply = llm_res["reply"].strip()
+                nav_match = _re.search(r"\[\[NAVIGATE:([a-z0-9-]+)\]\]", raw_reply, _re.IGNORECASE)
+                if nav_match:
+                    candidate_page = nav_match.group(1).lower()
+                    if any(p == candidate_page for _, p, _ in nav_rules):
+                        navigate_to = candidate_page
+                    raw_reply = _re.sub(r"\[\[NAVIGATE:[^\]]+\]\]", "", raw_reply).strip()
+                answer = raw_reply
                 engine_mode = f"LIVE_{llm_res['provider'].upper()}_LLM ({llm_res['model']} • LEDGER GROUNDED)"
                 llm_usage = llm_res.get("usage")
 
+        speech_text = _re.sub(r"\*\*|__|`|#+", "", answer)
+        speech_text = _re.sub(r"\s*[-•]\s+", ". ", speech_text)
+        speech_text = _re.sub(r"\s+", " ", speech_text).strip()
+
         return {
             "reply": answer,
+            "speech_text": speech_text,
+            "navigate_to": navigate_to,
             "engine_mode": engine_mode,
             "llm_usage": llm_usage,
             "links": links,
             "suggested_questions": [
                 "How much cash does the company currently have?",
-                "What is our TaxGuard VAT filing status?",
-                "Why was this payment blocked?",
+                "Go to calendar",
+                "Open agent map",
                 "What are the 8 agents doing right now?",
                 "What actions require my approval?",
                 "What will happen to cash flow next month?",

@@ -15,15 +15,187 @@ from typing import Any, Dict, Iterator, List, Optional
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_DB_PATH = ROOT_DIR / "database" / "autoget.db"
+DEFAULT_PROD_DB_PATH = ROOT_DIR / "database" / "autoget_prod.db"
+DEFAULT_SIM_DB_PATH = ROOT_DIR / "database" / "autoget_sim.db"
+DEFAULT_CONTROL_DB_PATH = ROOT_DIR / "database" / "autoget_control.db"
 
 _db_lock = threading.RLock()
+
+CONTROL_SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    email TEXT UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL,
+    full_name TEXT NOT NULL,
+    honorific_name TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('OWNER', 'OBSERVER')),
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+    token TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS app_control (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    active_mode TEXT NOT NULL DEFAULT 'PRODUCTION' CHECK (active_mode IN ('PRODUCTION', 'SIMULATION')),
+    simulation_unlocked INTEGER NOT NULL DEFAULT 0,
+    active_business_id TEXT NOT NULL DEFAULT 'BIZ-ECOM',
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS user_profiles (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    full_name TEXT NOT NULL DEFAULT '',
+    role_title TEXT NOT NULL DEFAULT '',
+    business_name TEXT NOT NULL DEFAULT '',
+    business_type TEXT NOT NULL DEFAULT 'ECOMMERCE_D2C',
+    team_size TEXT NOT NULL DEFAULT '1-10',
+    monthly_revenue_target_usd REAL NOT NULL DEFAULT 50000.0,
+    primary_channels_json TEXT NOT NULL DEFAULT '[]',
+    goals_json TEXT NOT NULL DEFAULT '[]',
+    kyc_status TEXT NOT NULL DEFAULT 'UNVERIFIED',
+    cin_number_masked TEXT NOT NULL DEFAULT '',
+    kyc_verified_at TEXT,
+    onboarding_completed INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS kyc_verifications (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    document_type TEXT NOT NULL DEFAULT 'TUNISIAN_CIN',
+    cin_number_masked TEXT NOT NULL DEFAULT '',
+    cin_hash TEXT NOT NULL DEFAULT '',
+    holder_full_name TEXT NOT NULL DEFAULT '',
+    holder_name_ar TEXT NOT NULL DEFAULT '',
+    date_of_birth TEXT NOT NULL DEFAULT '',
+    place_of_birth TEXT NOT NULL DEFAULT '',
+    governorate TEXT NOT NULL DEFAULT '',
+    issue_date TEXT NOT NULL DEFAULT '',
+    liveness_poses_json TEXT NOT NULL DEFAULT '[]',
+    liveness_score REAL NOT NULL DEFAULT 0.0,
+    face_match_score REAL NOT NULL DEFAULT 0.0,
+    document_score REAL NOT NULL DEFAULT 0.0,
+    overall_score REAL NOT NULL DEFAULT 0.0,
+    checks_json TEXT NOT NULL DEFAULT '[]',
+    status TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'VERIFIED', 'REVIEW_REQUIRED', 'REJECTED')),
+    verified_by_agent TEXT NOT NULL DEFAULT 'SECURITY-001',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS linked_businesses (
+    id TEXT PRIMARY KEY,
+    preset_key TEXT UNIQUE NOT NULL,
+    business_name TEXT NOT NULL,
+    business_type TEXT NOT NULL,
+    tagline TEXT NOT NULL,
+    is_configured INTEGER NOT NULL DEFAULT 0,
+    is_active INTEGER NOT NULL DEFAULT 0,
+    starting_cash_usd REAL NOT NULL DEFAULT 50000.0,
+    connectors_json TEXT NOT NULL DEFAULT '[]',
+    catalog_preset_json TEXT NOT NULL DEFAULT '[]',
+    default_trigger_json TEXT NOT NULL DEFAULT '{}',
+    last_triggered_at TEXT,
+    trigger_count INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS user_settings (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    groq_api_key TEXT NOT NULL DEFAULT '',
+    llm_provider TEXT NOT NULL DEFAULT 'groq',
+    llm_model TEXT NOT NULL DEFAULT 'llama-3.3-70b-versatile',
+    llm_endpoint_url TEXT NOT NULL DEFAULT 'https://api.groq.com/openai/v1/chat/completions',
+    webhook_base_url TEXT NOT NULL DEFAULT 'http://127.0.0.1:8000/api/orders',
+    auto_process_orders INTEGER NOT NULL DEFAULT 1,
+    email_notifications INTEGER NOT NULL DEFAULT 1,
+    compact_ui INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL
+);
+"""
+
+
+def get_control_db_path() -> Path:
+    custom = os.environ.get("AUTOGET_DB_PATH")
+    if custom:
+        p = Path(custom)
+        return p.with_name(f"control_{p.name}")
+    return DEFAULT_CONTROL_DB_PATH
+
+
+def connect_control_db() -> sqlite3.Connection:
+    cp = get_control_db_path()
+    cp.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(cp), check_same_thread=False, timeout=30.0)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON;")
+    conn.execute("PRAGMA journal_mode = WAL;")
+    conn.executescript(CONTROL_SCHEMA_SQL)
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(user_profiles)").fetchall()}
+    if "kyc_status" not in cols:
+        conn.execute("ALTER TABLE user_profiles ADD COLUMN kyc_status TEXT NOT NULL DEFAULT 'UNVERIFIED'")
+    if "cin_number_masked" not in cols:
+        conn.execute("ALTER TABLE user_profiles ADD COLUMN cin_number_masked TEXT NOT NULL DEFAULT ''")
+    if "kyc_verified_at" not in cols:
+        conn.execute("ALTER TABLE user_profiles ADD COLUMN kyc_verified_at TEXT")
+    return conn
+
+
+@contextmanager
+def get_control_conn() -> Iterator[sqlite3.Connection]:
+    with _db_lock:
+        conn = connect_control_db()
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
+
+def get_active_mode() -> str:
+    if os.environ.get("AUTOGET_DB_PATH"):
+        forced = os.environ.get("AUTOGET_FORCE_MODE", "").upper().strip()
+        if forced in {"PRODUCTION", "SIMULATION"}:
+            return forced
+        return "SIMULATION"
+    with get_control_conn() as c:
+        row = c.execute("SELECT active_mode FROM app_control WHERE id = 1").fetchone()
+        if row and row["active_mode"] in {"PRODUCTION", "SIMULATION"}:
+            return str(row["active_mode"])
+    return "PRODUCTION"
+
+
+def set_active_mode(mode: str, *, unlock_simulation: Optional[bool] = None) -> str:
+    norm = mode.upper().strip()
+    if norm not in {"PRODUCTION", "SIMULATION"}:
+        raise ValueError("Mode must be PRODUCTION or SIMULATION.")
+    with get_control_conn() as c:
+        if unlock_simulation is True:
+            c.execute(
+                "UPDATE app_control SET active_mode = ?, simulation_unlocked = 1, updated_at = ? WHERE id = 1",
+                (norm, utc_now_iso()),
+            )
+        else:
+            c.execute(
+                "UPDATE app_control SET active_mode = ?, updated_at = ? WHERE id = 1",
+                (norm, utc_now_iso()),
+            )
+    return norm
 
 
 def get_db_path() -> Path:
     custom = os.environ.get("AUTOGET_DB_PATH")
     if custom:
         return Path(custom)
-    return DEFAULT_DB_PATH
+    return DEFAULT_SIM_DB_PATH if get_active_mode() == "SIMULATION" else DEFAULT_PROD_DB_PATH
 
 
 def utc_now_iso() -> str:
@@ -607,6 +779,66 @@ CREATE TABLE IF NOT EXISTS synthetic_emails (
     processed_by_agent TEXT,
     status TEXT NOT NULL DEFAULT 'UNREAD',
     created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS product_catalog (
+    id TEXT PRIMARY KEY,
+    sku TEXT UNIQUE NOT NULL,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('PRODUCT', 'SERVICE')),
+    category TEXT NOT NULL,
+    description TEXT NOT NULL,
+    unit_label TEXT NOT NULL DEFAULT 'unit',
+    unit_price_usd REAL NOT NULL CHECK (unit_price_usd > 0),
+    unit_cost_usd REAL NOT NULL CHECK (unit_cost_usd >= 0),
+    lead_time_days INTEGER NOT NULL DEFAULT 7,
+    min_order_qty INTEGER NOT NULL DEFAULT 1,
+    max_order_qty INTEGER NOT NULL DEFAULT 500,
+    requested_services_json TEXT NOT NULL DEFAULT '[]',
+    required_materials_json TEXT NOT NULL DEFAULT '[]',
+    status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'PAUSED')),
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS customer_orders (
+    id TEXT PRIMARY KEY,
+    order_code TEXT UNIQUE NOT NULL,
+    sim_day INTEGER NOT NULL,
+    catalog_id TEXT NOT NULL REFERENCES product_catalog(id),
+    quantity INTEGER NOT NULL CHECK (quantity > 0),
+    customer_id TEXT,
+    customer_name TEXT NOT NULL,
+    channel TEXT NOT NULL,
+    origin TEXT NOT NULL DEFAULT 'INBOUND' CHECK (origin IN ('INBOUND', 'GROWTH_OUTREACH')),
+    requested_deadline_days INTEGER NOT NULL DEFAULT 10,
+    requested_discount_pct REAL NOT NULL DEFAULT 0.0,
+    order_value_usd REAL NOT NULL,
+    estimated_cost_usd REAL NOT NULL,
+    list_margin_pct REAL NOT NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    need_id TEXT NOT NULL,
+    last_result TEXT NOT NULL DEFAULT 'RECEIVED',
+    last_result_detail TEXT NOT NULL DEFAULT '',
+    submitted_by TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS scheduled_tasks (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    assigned_agent_id TEXT NOT NULL DEFAULT 'CEO-001',
+    scheduled_date TEXT NOT NULL,
+    scheduled_time TEXT NOT NULL DEFAULT '09:00',
+    sim_day INTEGER NOT NULL DEFAULT 1,
+    duration_mins INTEGER NOT NULL DEFAULT 60,
+    priority TEXT NOT NULL DEFAULT 'MEDIUM' CHECK (priority IN ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL')),
+    category TEXT NOT NULL DEFAULT 'OPERATIONS',
+    status TEXT NOT NULL DEFAULT 'SCHEDULED' CHECK (status IN ('SCHEDULED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED')),
+    created_by TEXT NOT NULL DEFAULT 'OWNER',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
 );
 """
 

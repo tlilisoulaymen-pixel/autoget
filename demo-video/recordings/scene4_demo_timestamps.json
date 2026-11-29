@@ -1,0 +1,61 @@
+{
+  "scene": "scene4_demo",
+  "marks": [
+    {
+      "sec": 10.76,
+      "label": "Command Overview loaded"
+    },
+    {
+      "sec": 12.5,
+      "label": "Order Intake page & TopHeader 10-stage pipeline strip"
+    },
+    {
+      "sec": 12.68,
+      "label": "Submitted live B2B order through 8-agent pipeline"
+    },
+    {
+      "sec": 16.9,
+      "label": "Overview KPIs + Cash Actual vs Forecast chart"
+    },
+    {
+      "sec": 18.56,
+      "label": "Growth engine pipeline & bookings"
+    },
+    {
+      "sec": 20.12,
+      "label": "Work / Manufacturing projects"
+    },
+    {
+      "sec": 21.69,
+      "label": "Inventory raw-material stock"
+    },
+    {
+      "sec": 23.46,
+      "label": "WOW: Payments Ledger — deterministic double-entry transactions"
+    },
+    {
+      "sec": 25.22,
+      "label": "Invoices tab — KYB IBAN match & VAT totals"
+    },
+    {
+      "sec": 27.12,
+      "label": "WOW: Income Statement, Balance Sheet & TaxGuard VAT rules"
+    },
+    {
+      "sec": 30.6,
+      "label": "WOW: Owner Approve signed with cryptographic SHA-256 hash"
+    },
+    {
+      "sec": 34.06,
+      "label": "WOW: Structured Audit Explanation panel opened"
+    },
+    {
+      "sec": 38.57,
+      "label": "WOW: 3D Workflow Engine animating live traces"
+    },
+    {
+      "sec": 38.8,
+      "label": "WOW: 3D Voice Guide Assistant face avatar opened"
+    }
+  ]
+}

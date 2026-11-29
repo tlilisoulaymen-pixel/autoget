@@ -1,5 +1,8 @@
 export type PageKey =
   | 'overview'
+  | 'order-intake'
+  | 'growth'
+  | 'calendar'
   | 'partners'
   | 'work'
   | 'needs'
@@ -8,10 +11,12 @@ export type PageKey =
   | 'revenue'
   | 'agent-network'
   | 'iot'
-  | 'digital-twin'
   | 'decisions'
   | 'governance'
-  | 'demo-lab';
+  | 'demo-lab'
+  | 'agent-map'
+  | 'tracking'
+  | 'workflow-3d';
 
 export interface User {
   id: string;
@@ -143,4 +148,30 @@ export interface DecisionTrace {
   tokens_used: number;
   cost_usd: number;
   created_at: string;
+}
+
+export interface AgentHandoff {
+  from_agent_id: string;
+  to_agent_id: string;
+  subject: string;
+  message_type: string;
+  sim_day: number;
+}
+
+export interface PipelineStageSummary {
+  stages: string[];
+  current_stage: string | null;
+  stage_index: number;
+  total_stages: number;
+  active_project: {
+    id: string;
+    title: string;
+    customer_name: string;
+    lifecycle_stage: string;
+    status: string;
+    progress_pct: number;
+    deadline_day: number;
+    updated_at: string;
+  } | null;
+  recent_handoffs: AgentHandoff[];
 }

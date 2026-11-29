@@ -1,0 +1,13 @@
+{
+  "scene": "scene6_closing",
+  "marks": [
+    {
+      "sec": 3.12,
+      "label": "Agent architecture closing frame"
+    },
+    {
+      "sec": 5.83,
+      "label": "Bus Replay Graph animated loop"
+    }
+  ]
+}

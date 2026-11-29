@@ -8,13 +8,13 @@ from typing import Any, Dict, Optional
 
 from fastapi import Depends, Header, HTTPException, Query, status
 
-from database.db import get_conn, row_to_dict, utc_now_iso
+from database.db import get_control_conn, row_to_dict, utc_now_iso
 from database.seed import hash_password
 
 
 def authenticate_user(email: str, password: str) -> Optional[Dict[str, Any]]:
     pw_hash = hash_password(password)
-    with get_conn() as conn:
+    with get_control_conn() as conn:
         user = row_to_dict(
             conn.execute(
                 "SELECT id, email, full_name, honorific_name, role, created_at FROM users WHERE LOWER(email) = LOWER(?) AND password_hash = ?",
@@ -33,7 +33,7 @@ def authenticate_user(email: str, password: str) -> Optional[Dict[str, Any]]:
 
 
 def revoke_session(token: str) -> None:
-    with get_conn() as conn:
+    with get_control_conn() as conn:
         conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
 
 
@@ -50,7 +50,7 @@ def get_current_user(
     if not raw_token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required.")
 
-    with get_conn() as conn:
+    with get_control_conn() as conn:
         sess = conn.execute("SELECT user_id, expires_at FROM sessions WHERE token = ?", (raw_token,)).fetchone()
         if not sess:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired session token.")

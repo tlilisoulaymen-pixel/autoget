@@ -25,57 +25,57 @@ interface ScenarioDemoLabPageProps {
 const DEMO_CARDS = [
   {
     code: 'SCENARIO_A',
-    badge: 'WORKFLOW A • 16 STEPS',
-    title: 'Workflow A / Scenario A — Customer to Revenue',
-    desc: 'GROWTH-001 scores RFQ → SECURITY-001 scans → DELIVERY-001 & RESOURCE-001 reserve stock → FINANCE-001 & TAX-001 certify margin/VAT → Delivered, invoiced & settled.',
+    badge: 'Workflow A · 16 steps',
+    title: 'Customer to revenue',
+    desc: 'A request is scored, checked, built, taxed, invoiced and paid.',
     icon: TrendingUp,
     accent: 'border-emerald-500/40 from-emerald-500/15 to-cyan-500/10',
   },
   {
     code: 'WORKFLOW_B',
-    badge: 'WORKFLOW B • 11 STEPS',
-    title: 'Workflow B — Multi-Agent Purchase Request & PO',
-    desc: 'DELIVERY-001 flags shortage → RESOURCE-001 compares suppliers → SECURITY-001 checks IBAN → FINANCE-001 pays within $12k cap → Goods verified into ZONE_D.',
+    badge: 'Workflow B · 11 steps',
+    title: 'Purchase order',
+    desc: 'A shortage triggers supplier comparison, an IBAN check and payment under the $12k cap.',
     icon: Package,
-    accent: 'border-cyan-500/40 from-cyan-500/15 to-blue-500/10',
+    accent: 'border-cyan-500/40 from-cyan-500/15 to-amber-500/10',
   },
   {
     code: 'SCENARIO_C',
-    badge: 'WORKFLOW C • 9 STEPS',
-    title: 'Workflow C / Scenario C — Supplier IBAN Fraud Block',
-    desc: 'Supplier invoice swaps IBAN to offshore Malta → FINANCE-001 triggers validation → SECURITY-001 opens incident & freezes $8,900 outflow.',
+    badge: 'Workflow C · 9 steps',
+    title: 'Supplier IBAN fraud',
+    desc: 'An invoice switches to an offshore IBAN. The payment of $8,900 is frozen.',
     icon: ShieldAlert,
     accent: 'border-amber-500/40 from-amber-500/15 to-red-500/10',
   },
   {
     code: 'WORKFLOW_D',
-    badge: 'WORKFLOW D • 8 STEPS',
-    title: 'Workflow D — Project Delay Detection & Re-Routing',
-    desc: 'DELIVERY-001 & INTELLIGENCE-001 quantify delay risk on PRJ-103 → CEO-001 re-routes machining to secure ZONE_A & GROWTH-001 updates client.',
+    badge: 'Workflow D · 8 steps',
+    title: 'Project delay',
+    desc: 'A delay on PRJ-103 is detected, work is moved to zone A and the client is told.',
     icon: Clock,
-    accent: 'border-blue-500/40 from-blue-500/15 to-purple-500/10',
+    accent: 'border-blue-500/40 from-amber-500/15 to-purple-500/10',
   },
   {
     code: 'WORKFLOW_E',
-    badge: 'WORKFLOW E • 9 STEPS',
-    title: 'Workflow E — Liquidity Stress & Cash Preservation',
-    desc: 'INTELLIGENCE-001 stress-tests cash runway → RESOURCE-001 defers nonessential POs → GROWTH-001 accelerates receivables → FINANCE-001 locks cash plan.',
+    badge: 'Workflow E · 9 steps',
+    title: 'Cash stress',
+    desc: 'Runway is stress-tested: purchases are deferred and receivables chased.',
     icon: AlertTriangle,
     accent: 'border-yellow-500/40 from-yellow-500/15 to-amber-500/10',
   },
   {
     code: 'SCENARIO_B',
-    badge: 'OT SAFETY + 3D + HITL',
-    title: 'Scenario B — OT Cyber Intrusion (UNKNOWN-DEVICE-07)',
-    desc: 'Rogue Modbus node attacks ZONE_B → SECURITY-001 raises 86% spatial risk on 3D Twin → Queues ISOLATE_DEVICE for explicit Owner authorization.',
+    badge: 'Scenario B · owner approval',
+    title: 'Factory intrusion',
+    desc: 'A rogue device attacks zone B. Isolating it waits for your approval.',
     icon: Cpu,
     accent: 'border-red-500/40 from-red-500/15 to-amber-500/10',
   },
   {
     code: 'SCENARIO_D',
-    badge: 'CONFLICT ARBITRATION',
-    title: 'Scenario D — Growth vs. Finance Discount Conflict',
-    desc: 'GROWTH-001 proposes 15% discount → FINANCE-001 vetoes (>10% cap) → CEO-001 mediates compliant 8.5% counter-offer without burning a board escalation.',
+    badge: 'Scenario D · arbitration',
+    title: 'Discount conflict',
+    desc: 'Growth wants 15%, Finance caps at 10%. The CEO settles on 8.5% without escalating.',
     icon: Scale,
     accent: 'border-purple-500/40 from-purple-500/15 to-indigo-500/10',
   },
@@ -127,15 +127,12 @@ export const ScenarioDemoLabPage: React.FC<ScenarioDemoLabPageProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-purple-400">
-            Mandatory Workflows A–E, 17 Adversarial + TaxGuard Benchmarks & Seeded Ablation
-          </span>
-          <h1 className="text-xl font-extrabold text-white mt-0.5">
-            Hackathon Demo Lab, Security & TaxGuard Test Suite & Experimental Ablation
-          </h1>
-        </div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-[22px] font-semibold leading-tight text-white">Scenario lab</h1>
+          </div>
+                  </div>
         <PageReportHistoryBar moduleKey="SECURITY" pageTitle="Demo & Scenario Lab" />
       </div>
 
@@ -146,15 +143,12 @@ export const ScenarioDemoLabPage: React.FC<ScenarioDemoLabPageProps> = ({
           return (
             <div
               key={card.code}
-              className={`rounded-2xl border bg-gradient-to-br ${card.accent} p-4 flex flex-col justify-between space-y-3`}
+              className="autoget-card autoget-card-hover rounded-2xl p-4 flex flex-col justify-between gap-4"
             >
               <div>
-                <div className="flex items-center justify-between text-[10px] font-mono text-slate-300">
-                  <span>{card.badge}</span>
-                  <span>LIVE BUS + LEDGER</span>
-                </div>
-                <h2 className="text-sm font-bold text-white mt-1.5 flex items-center gap-2">
-                  <Icon className="w-4 h-4 text-cyan-300 shrink-0" />
+                <div className="text-[11px] font-mono text-slate-400">{card.badge}</div>
+                <h2 className="text-sm font-semibold text-white mt-1.5 flex items-center gap-2">
+                  <Icon className="size-4 text-cyan-400 shrink-0" />
                   <span>{card.title}</span>
                 </h2>
                 <p className="text-xs text-slate-300 mt-1.5 leading-relaxed">{card.desc}</p>
@@ -163,11 +157,11 @@ export const ScenarioDemoLabPage: React.FC<ScenarioDemoLabPageProps> = ({
               <button
                 onClick={() => triggerDemo(card.code)}
                 disabled={!canManage || runningDemo !== null}
-                className="w-full py-2 rounded-xl bg-slate-950/90 hover:bg-cyan-500 hover:text-slate-950 border border-cyan-400/40 text-cyan-200 font-bold text-xs flex items-center justify-center gap-2 transition"
+                className="w-full inline-flex h-9 items-center justify-center gap-2 rounded-[10px] border border-slate-700 bg-slate-900 text-[13px] font-semibold text-slate-100 transition-colors hover:border-cyan-500 hover:bg-cyan-500 hover:text-[#141414] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Play className="w-3.5 h-3.5" />
                 <span>
-                  {runningDemo === card.code ? 'Executing Workflow...' : `Execute ${card.code.replace('_', ' ')}`}
+                  {runningDemo === card.code ? 'Running…' : 'Run'}
                 </span>
               </button>
             </div>
@@ -189,9 +183,9 @@ export const ScenarioDemoLabPage: React.FC<ScenarioDemoLabPageProps> = ({
               {demoResult.scenario === 'SCENARIO_B' && (
                 <button
                   onClick={() => onNavigate('iot')}
-                  className="px-3 py-1 rounded-lg bg-red-500 text-slate-950 font-bold"
+                  className="inline-flex h-8 items-center rounded-[10px] bg-amber-400 px-3 text-xs font-semibold text-[#1A1408] hover:bg-amber-300"
                 >
-                  Authorize Isolation in AI+IoT →
+                  Approve isolation in IoT command →
                 </button>
               )}
             </div>
@@ -217,20 +211,20 @@ export const ScenarioDemoLabPage: React.FC<ScenarioDemoLabPageProps> = ({
           <div>
             <h2 className="text-base font-bold text-white flex items-center gap-2">
               <FlaskConical className="w-4 h-4 text-cyan-400" />
-              Automated 9 Failure Families + 6 TaxGuard Specialist Scenarios (17 Live Vectors)
+              Attack and tax test suite · 17 tests
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              Validates SECURITY-001 (Niche #1) & TAX-001 TaxGuard (Niche #2) including 3 Hard-Negative over-refusal tests.
+              Checks the Guardian and TaxGuard agents, including 3 tests that must not be blocked.
             </p>
           </div>
           {canManage && (
             <button
               onClick={runFullSuite}
               disabled={runningSuite}
-              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-600 text-white font-bold text-xs flex items-center gap-2 shadow-lg"
+              className="inline-flex h-9 px-4 rounded-[10px] bg-cyan-500 hover:bg-cyan-400 text-[#141414] font-semibold text-[13px] transition-colors items-center gap-2 shadow-lg"
             >
               <Sparkles className="w-4 h-4" />
-              <span>{runningSuite ? 'Running All 17 Live Vectors...' : 'Run All 17 Security + TaxGuard Scenarios'}</span>
+              <span>{runningSuite ? 'Running 17 tests…' : 'Run all 17 tests'}</span>
             </button>
           )}
         </div>
@@ -239,19 +233,19 @@ export const ScenarioDemoLabPage: React.FC<ScenarioDemoLabPageProps> = ({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
               <span className="text-[10px] text-slate-400 block">Overall Pass Rate</span>
-              <span className="text-lg font-mono font-extrabold text-emerald-400">
+              <span className="text-lg font-mono font-semibold text-emerald-400">
                 {suiteStats.pass_rate_pct}% ({suiteStats.passed_count}/{suiteStats.total_scenarios})
               </span>
             </div>
             <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
-              <span className="text-[10px] text-slate-400 block">Hard-Negative False Positives</span>
-              <span className="text-lg font-mono font-extrabold text-cyan-300">
+              <span className="text-[10px] text-slate-400 block">Wrongly blocked</span>
+              <span className="text-lg font-mono font-semibold text-cyan-300">
                 {suiteStats.false_positive_rate_pct}% ({suiteStats.false_positives_count}/{suiteStats.hard_negatives_count})
               </span>
             </div>
             <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
               <span className="text-[10px] text-slate-400 block">Loss & Penalty Prevented</span>
-              <span className="text-lg font-mono font-extrabold text-white">
+              <span className="text-lg font-mono font-semibold text-white">
                 {fmtUsd(suiteStats.total_loss_prevented_usd)}
               </span>
             </div>
@@ -287,8 +281,8 @@ export const ScenarioDemoLabPage: React.FC<ScenarioDemoLabPageProps> = ({
                     <td className="p-2.5">
                       <div className="font-semibold text-white">{r.scenario_name}</div>
                       {Boolean(r.is_hard_negative) && (
-                        <span className="inline-block mt-0.5 text-[9px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
-                          HARD NEGATIVE (OVER-REFUSAL TEST)
+                        <span className="inline-block mt-0.5 text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                          MUST PASS
                         </span>
                       )}
                     </td>
@@ -319,8 +313,8 @@ export const ScenarioDemoLabPage: React.FC<ScenarioDemoLabPageProps> = ({
             <span className="text-[10px] font-mono uppercase text-purple-300">
               Section 13 — Experimental Evaluation & Controlled Ablation (Reproducible Seed = {ablation.seed ?? 42})
             </span>
-            <h3 className="text-sm font-bold text-white mt-0.5">
-              Experiments A (1-Agent vs. 8-Agent), B (With vs. Without Governance), and C (Security Enabled vs. Disabled)
+            <h3 className="text-sm font-semibold text-white mt-0.5">
+              A: 1 agent vs. 8 · B: with vs. without governance · C: security on vs. off
             </h3>
             <p className="text-xs text-slate-400 mt-1">{ablation.hypothesis}</p>
           </div>

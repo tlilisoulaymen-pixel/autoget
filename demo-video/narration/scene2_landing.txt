@@ -1,0 +1,7 @@
+This is AUTOGET. An autonomous company operating system built for precision manufacturing, backed by a deterministic ERP core.
+
+Its eight agents never improvise with your balance sheet. Each specialist proposes an action. A permission-checked gateway decides whether it passes.
+
+Then, and only then, your ERPNext-powered accounting and invoicing modules execute—recording every transaction inside a tamper-proof, hash-chained ledger.
+
+Ready to see inside? Step into the command centre.

@@ -8,7 +8,9 @@ import sqlite3
 
 from database.db import (
     append_audit_ledger,
+    get_active_mode,
     get_conn,
+    get_control_conn,
     init_schema,
     record_financial_transaction,
     utc_now_iso,
@@ -17,16 +19,464 @@ from governance.message_bus import MessageBus
 from governance.policies import AGENT_AUTHORITY_MATRIX, DEFAULT_PERMISSION_MATRIX, DEFAULT_POLICIES
 from governance.provenance import record_agent_memory
 
+# 4 Exemplary Production Business Profiles (BIZ-ECOM is pre-configured out of the box)
+EXEMPLARY_BUSINESSES = [
+    {
+        "id": "BIZ-ECOM",
+        "preset_key": "ECOMMERCE_D2C",
+        "business_name": "Lumina Commerce Store",
+        "business_type": "E-Commerce & Online D2C Store",
+        "tagline": "Automated Shopify + Stripe storefront with live stock reservation & VAT compliance",
+        "is_configured": 1,
+        "is_active": 1,
+        "starting_cash_usd": 50000.0,
+        "connectors": [
+            {"id": "stripe", "name": "Stripe Checkout", "role": "Payments & Invoicing", "trigger": "checkout.session.completed", "connected": True},
+            {"id": "shopify", "name": "Shopify Plus", "role": "Storefront Orders & Carts", "trigger": "orders/create", "connected": True},
+            {"id": "fedex", "name": "FedEx Supply Chain", "role": "Fulfillment & Tracking", "trigger": "shipment.dispatched", "connected": True},
+            {"id": "taxjar", "name": "TaxJar (Stripe Tax)", "role": "VAT & Sales Tax Rules", "trigger": "tax.calculate", "connected": True},
+        ],
+        "catalog_preset": [
+            ("CAT-001", "STR-HUB-PRO", "Smart Home Matter Sensor Hub", "PRODUCT", "CONSUMER_IOT", "Multi-protocol Matter smart hub packaged for direct-to-consumer shipping.", "unit", 240.0, 108.0, 4, 1, 500, ["Order Fulfillment", "QA Check"], [{"sku": "MAT-AL7075-T6", "qty_per_unit": 0.2}]),
+            ("CAT-002", "STR-GAN-140W", "GaN 140W Multi-Port Travel Charger", "PRODUCT", "POWER_ELECTRONICS", "Compact 140W PD 3.1 desktop & travel charger.", "unit", 115.0, 48.0, 3, 1, 500, ["Order Fulfillment"], [{"sku": "MAT-AL7075-T6", "qty_per_unit": 0.1}]),
+            ("CAT-003", "STR-STAND-CB", "Carbon-Machined Studio Stand", "PRODUCT", "DESK_ACCESSORIES", "Anodized workstation stand with integrated cable routing.", "unit", 320.0, 145.0, 5, 1, 250, ["CNC Finishing", "Packaging"], [{"sku": "MAT-TI64-BILLET", "qty_per_unit": 0.2}]),
+            ("CAT-004", "SRV-EXPRESS", "Priority Same-Day Fulfillment & Setup", "SERVICE", "FULFILLMENT", "Guaranteed same-day pick-pack & insured courier dispatch.", "order", 65.0, 24.0, 1, 1, 500, ["Express Dispatch"], []),
+            ("CAT-005", "SRV-CARE-2Y", "Lumina 2-Year Extended Warranty & Support", "SERVICE", "WARRANTY", "Two-year instant hardware replacement SLA.", "plan", 89.0, 18.0, 1, 1, 500, ["Warranty Registration"], []),
+        ],
+        "default_trigger": {
+            "source_connector": "Stripe Checkout + Shopify Plus",
+            "channel": "ORDER_FORM",
+            "catalog_id": "CAT-001",
+            "quantity": 15,
+            "customer_id": "PTN-CUST-01",
+            "requested_deadline_days": 6,
+            "requested_discount_pct": 0.0,
+            "notes": "Stripe webhook event checkout.session.completed: 15 units paid via Verified Card.",
+        },
+    },
+    {
+        "id": "BIZ-SAAS",
+        "preset_key": "SAAS_AGENCY",
+        "business_name": "Veloce Cloud & AI Agency",
+        "business_type": "SaaS & AI Implementation Agency",
+        "tagline": "HubSpot CRM deals + Stripe subscriptions routed through delivery feasibility & margin checks",
+        "is_configured": 0,
+        "is_active": 0,
+        "starting_cash_usd": 75000.0,
+        "connectors": [
+            {"id": "stripe", "name": "Stripe Billing", "role": "Subscriptions & Retainers", "trigger": "invoice.paid", "connected": True},
+            {"id": "hubspot", "name": "HubSpot CRM", "role": "Deal Won Pipeline", "trigger": "deal.closed_won", "connected": True},
+            {"id": "aws", "name": "Amazon Web Services", "role": "Cloud GPU & Runtime", "trigger": "infra.provision", "connected": True},
+            {"id": "odoo", "name": "Odoo Accounting", "role": "Ledger & EU VAT", "trigger": "account.move", "connected": False},
+        ],
+        "catalog_preset": [
+            ("CAT-001", "SAAS-AI-SPRINT", "Autonomous Support Copilot Deployment", "SERVICE", "AI_DEPLOYMENT", "End-to-end RAG + tool-calling assistant setup in 10 business days.", "sprint", 9500.0, 4200.0, 10, 1, 20, ["Architecture & Guardrails", "QA Eval"], []),
+            ("CAT-002", "SAAS-CLOUD-RET", "Managed Cloud FinOps & Security Retainer", "SERVICE", "CLOUD_OPS", "Monthly SOC monitoring, AWS cost reduction & uptime SLA.", "month", 3800.0, 1450.0, 3, 1, 24, ["Cloud Monitoring", "Security Triage"], []),
+            ("CAT-003", "SAAS-AUDIT-SEC", "AI Prompt-Injection & SOC2 Readiness Audit", "SERVICE", "SECURITY_AUDIT", "Comprehensive red-team & governance matrix certification.", "audit", 4600.0, 1900.0, 5, 1, 15, ["Penetration Testing", "Compliance Sign-Off"], []),
+        ],
+        "default_trigger": {
+            "source_connector": "HubSpot CRM Deal Won",
+            "channel": "CRM_INBOUND",
+            "catalog_id": "CAT-001",
+            "quantity": 1,
+            "customer_id": "PTN-CUST-02",
+            "requested_deadline_days": 10,
+            "requested_discount_pct": 5.0,
+            "notes": "HubSpot deal closed-won webhook requesting immediate Copilot Sprint mobilization.",
+        },
+    },
+    {
+        "id": "BIZ-MFG",
+        "preset_key": "B2B_MANUFACTURING",
+        "business_name": "Apex Precision Systems",
+        "business_type": "B2B Precision Manufacturing",
+        "tagline": "Odoo ERP RFQs + Stripe B2B invoicing with CNC feasibility & material auto-restock",
+        "is_configured": 0,
+        "is_active": 0,
+        "starting_cash_usd": 120000.0,
+        "connectors": [
+            {"id": "odoo", "name": "Odoo ERP", "role": "Sales Orders & BOM", "trigger": "sale.order.confirmed", "connected": True},
+            {"id": "stripe", "name": "Stripe B2B Wire", "role": "Invoice Settlement", "trigger": "payment_intent.succeeded", "connected": True},
+            {"id": "fedex", "name": "FedEx Freight", "role": "Industrial Logistics", "trigger": "freight.pickup", "connected": True},
+            {"id": "taxjar", "name": "TaxJar", "role": "Cross-Border VAT", "trigger": "vat.reconcile", "connected": True},
+        ],
+        "catalog_preset": [
+            ("CAT-001", "PRD-TI-REDUCER", "Zero-Backlash Titanium Reducer Housing", "PRODUCT", "PRECISION_ROBOTICS", "Ti-6Al-4V cycloidal reducer housing, 5-axis machined with CMM certification.", "unit", 1850.0, 1090.0, 9, 4, 200, ["5-Axis CNC Machining", "CMM Inspection"], [{"sku": "MAT-TI64-BILLET", "qty_per_unit": 0.5}]),
+            ("CAT-002", "PRD-AL-COLDPLATE", "EV Inverter Aluminum Cold-Plate", "PRODUCT", "THERMAL_MANUFACTURING", "7075-T6 liquid cold-plate with pressure-leak QA.", "unit", 990.0, 610.0, 7, 5, 400, ["5-Axis CNC Machining", "Pressure Leak QA"], [{"sku": "MAT-AL7075-T6", "qty_per_unit": 0.4}]),
+            ("CAT-003", "SRV-CMM-CERT", "3D Laser Metrology Certification", "SERVICE", "QUALITY_ASSURANCE", "Full-lot 3D laser metrology inspection certificate.", "part lot", 420.0, 190.0, 2, 1, 150, ["3D Laser Metrology"], []),
+        ],
+        "default_trigger": {
+            "source_connector": "Odoo ERP Sales Order",
+            "channel": "MARKETPLACE_RFQ",
+            "catalog_id": "CAT-002",
+            "quantity": 12,
+            "customer_id": "PTN-CUST-01",
+            "requested_deadline_days": 8,
+            "requested_discount_pct": 0.0,
+            "notes": "Odoo SO-2026-412 confirmed for 12 EV cold-plates.",
+        },
+    },
+    {
+        "id": "BIZ-WHOLE",
+        "preset_key": "WHOLESALE_DIST",
+        "business_name": "NordicGrid Wholesale",
+        "business_type": "Wholesale & Multi-Channel Distribution",
+        "tagline": "High-volume B2B purchase orders, Adyen/Stripe settlement & supplier KYB verification",
+        "is_configured": 0,
+        "is_active": 0,
+        "starting_cash_usd": 95000.0,
+        "connectors": [
+            {"id": "odoo", "name": "Odoo Inventory", "role": "Warehouse & Restock", "trigger": "stock.picking.ready", "connected": True},
+            {"id": "adyen", "name": "Adyen Treasury", "role": "SEPA & Card Payouts", "trigger": "payout.settled", "connected": True},
+            {"id": "hubspot", "name": "HubSpot B2B", "role": "Account Reorders", "trigger": "reorder.requested", "connected": True},
+            {"id": "fedex", "name": "FedEx Trade Networks", "role": "Pallet Freight", "trigger": "pallet.manifest", "connected": True},
+        ],
+        "catalog_preset": [
+            ("CAT-001", "WHL-PALLET-TI", "Bulk Titanium Billet Pallet Pack (10 Blocks)", "PRODUCT", "METALS_WHOLESALE", "Certified aerospace alloy billet pallet ready for B2B dispatch.", "pallet", 7200.0, 4900.0, 6, 1, 50, ["Warehouse Pick & Pack", "KYB Customs Docs"], [{"sku": "MAT-TI64-BILLET", "qty_per_unit": 2.0}]),
+            ("CAT-002", "WHL-PALLET-AL", "Bulk 7075 Aluminum Plate Crate (20 Plates)", "PRODUCT", "METALS_WHOLESALE", "Precision ground 7075 aluminum bulk crate.", "crate", 5900.0, 4100.0, 5, 1, 80, ["Warehouse Pick & Pack"], [{"sku": "MAT-AL7075-T6", "qty_per_unit": 2.0}]),
+            ("CAT-003", "SRV-FREIGHT-SLA", "Cross-Border Customs & Bonded Delivery SLA", "SERVICE", "LOGISTICS", "End-to-end EU customs clearance and guaranteed transit insurance.", "shipment", 850.0, 390.0, 2, 1, 100, ["Customs Clearance"], []),
+        ],
+        "default_trigger": {
+            "source_connector": "HubSpot B2B Reorder",
+            "channel": "GROWTH_OUTREACH",
+            "catalog_id": "CAT-002",
+            "quantity": 3,
+            "customer_id": "PTN-CUST-02",
+            "requested_deadline_days": 7,
+            "requested_discount_pct": 0.0,
+            "notes": "Bulk warehouse crate order triggered by B2B portal.",
+        },
+    },
+]
+
 
 def hash_password(password: str) -> str:
     return hashlib.sha256(f"AUTOGET_SALT_2026::{password}".encode("utf-8")).hexdigest()
 
 
+def seed_product_catalog(conn: sqlite3.Connection) -> int:
+    """Seed the owner's sellable catalog (synthetic) if empty. Safe to call on an existing database."""
+    if conn.execute("SELECT COUNT(*) AS c FROM product_catalog").fetchone()["c"] > 0:
+        return 0
+    ts = utc_now_iso()
+    items = [
+        (
+            "CAT-001", "PRD-TI-REDUCER", "Zero-Backlash Titanium Reducer Housing", "PRODUCT", "PRECISION_ROBOTICS",
+            "Ti-6Al-4V cycloidal reducer housing, 5-axis machined with CMM-certified bore tolerance.",
+            "unit", 1850.0, 1090.0, 9, 6, 200,
+            ["5-Axis CNC Machining", "CMM Inspection"], [{"sku": "MAT-TI64-BILLET", "qty_per_unit": 0.5}],
+        ),
+        (
+            "CAT-002", "PRD-AL-COLDPLATE", "EV Inverter Aluminum Cold-Plate", "PRODUCT", "THERMAL_MANUFACTURING",
+            "7075-T6 liquid cold-plate with pressure-leak QA for power-electronics thermal management.",
+            "unit", 990.0, 610.0, 7, 10, 400,
+            ["5-Axis CNC Machining", "Pressure Leak QA"], [{"sku": "MAT-AL7075-T6", "qty_per_unit": 0.4}],
+        ),
+        (
+            "CAT-003", "PRD-INC-MANIFOLD", "Inconel Cryogenic Valve Manifold Block", "PRODUCT", "AEROSPACE_MILLING",
+            "Flight-grade Inconel 718 manifold block with ultrasonic NDT certification.",
+            "unit", 7700.0, 4760.0, 14, 2, 60,
+            ["Heavy Gantry Milling", "NDT Ultrasonic QA"], [{"sku": "MAT-INCONEL-718", "qty_per_unit": 0.5}],
+        ),
+        (
+            "CAT-004", "SRV-DFM-REVIEW", "CAD/CAM & FEA Design-for-Manufacture Review", "SERVICE", "CNC_MACHINING",
+            "Engineering review pack: toolpath simulation, FEA stress check and DFM redesign notes.",
+            "engineering hour", 140.0, 55.0, 3, 8, 400,
+            ["CAD/CAM DFM Review"], [],
+        ),
+        (
+            "CAT-005", "SRV-CMM-CERT", "3D Laser Metrology Certification", "SERVICE", "QUALITY_ASSURANCE",
+            "Full-lot 3D laser metrology with signed inspection certificate.",
+            "part lot", 420.0, 190.0, 2, 1, 150,
+            ["3D Laser Metrology"], [],
+        ),
+    ]
+    for it in items:
+        conn.execute(
+            """
+            INSERT INTO product_catalog (
+                id, sku, name, kind, category, description, unit_label, unit_price_usd, unit_cost_usd,
+                lead_time_days, min_order_qty, max_order_qty, requested_services_json, required_materials_json,
+                status, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?)
+            """,
+            (*it[:12], json.dumps(it[12]), json.dumps(it[13]), ts),
+        )
+    return len(items)
+
+
+def seed_catalog_from_items(conn: sqlite3.Connection, items: list, *, replace_if_no_orders: bool = False) -> int:
+    """Populate product_catalog from an exemplary business preset."""
+    has_orders = conn.execute("SELECT COUNT(*) AS c FROM customer_orders").fetchone()["c"] > 0
+    if replace_if_no_orders and not has_orders:
+        conn.execute("DELETE FROM product_catalog")
+    elif conn.execute("SELECT COUNT(*) AS c FROM product_catalog").fetchone()["c"] > 0:
+        return 0
+    ts = utc_now_iso()
+    for it in items:
+        conn.execute(
+            """
+            INSERT INTO product_catalog (
+                id, sku, name, kind, category, description, unit_label, unit_price_usd, unit_cost_usd,
+                lead_time_days, min_order_qty, max_order_qty, requested_services_json, required_materials_json,
+                status, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?)
+            """,
+            (*it[:12], json.dumps(it[12]), json.dumps(it[13]), ts),
+        )
+    return len(items)
+
+
+def ensure_control_seeded(force_reset: bool = False) -> None:
+    """Seed shared control database: users, app_control (Production default), and 4 exemplary businesses."""
+    ts = utc_now_iso()
+    with get_control_conn() as conn:
+        if force_reset:
+            for t in ("sessions", "user_profiles", "linked_businesses", "app_control", "users"):
+                conn.execute(f"DELETE FROM {t}")
+
+        users = [
+            ("usr-owner-1", "owner@autoget.ai", hash_password("Autoget2026!"), "Alexander X. Mercer", "Mr. X", "OWNER"),
+            ("usr-owner-2", "alex.mercer@autoget.ai", hash_password("AutogetOwner2026!"), "Alexander Mercer", "Mr. Mercer", "OWNER"),
+            ("usr-obs-1", "observer@autoget.ai", hash_password("AutogetObserver2026!"), "Elena Vance", "Ms. Vance", "OBSERVER"),
+        ]
+        for uid, email, pw, fname, hname, role in users:
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO users (id, email, password_hash, full_name, honorific_name, role, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (uid, email, pw, fname, hname, role, ts),
+            )
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO user_profiles (
+                    user_id, full_name, role_title, business_name, business_type, team_size,
+                    monthly_revenue_target_usd, primary_channels_json, goals_json, onboarding_completed, updated_at
+                ) VALUES (?, ?, ?, '', 'ECOMMERCE_D2C', '1-10', 50000.0, '["ORDER_FORM","STRIPE"]', '["AUTONOMOUS_ORDERS"]', 0, ?)
+                """,
+                (uid, fname, "Founder / Owner" if role == "OWNER" else "Board Observer", ts),
+            )
+
+        if not conn.execute("SELECT id FROM app_control WHERE id = 1").fetchone():
+            conn.execute(
+                "INSERT INTO app_control (id, active_mode, simulation_unlocked, active_business_id, updated_at) VALUES (1, 'PRODUCTION', 0, 'BIZ-ECOM', ?)",
+                (ts,),
+            )
+
+        for biz in EXEMPLARY_BUSINESSES:
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO linked_businesses (
+                    id, preset_key, business_name, business_type, tagline,
+                    is_configured, is_active, starting_cash_usd,
+                    connectors_json, catalog_preset_json, default_trigger_json,
+                    trigger_count, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+                """,
+                (
+                    biz["id"],
+                    biz["preset_key"],
+                    biz["business_name"],
+                    biz["business_type"],
+                    biz["tagline"],
+                    biz["is_configured"],
+                    biz["is_active"],
+                    biz["starting_cash_usd"],
+                    json.dumps(biz["connectors"]),
+                    json.dumps(biz["catalog_preset"]),
+                    json.dumps(biz["default_trigger"]),
+                    ts,
+                ),
+            )
+
+
+def seed_production_workspace(
+    conn: sqlite3.Connection,
+    *,
+    business_name: str = "Lumina Commerce Store",
+    business_model: str = "E-Commerce & Online D2C Store",
+    starting_cash_usd: float = 50000.0,
+    catalog_items: list | None = None,
+) -> None:
+    """Seed a clean zero-dummy-data Production DB with real platform partners & clean 8 agents."""
+    ts = utc_now_iso()
+    # Users mirror for foreign-key parity if queried locally
+    for uid, email, pw, fname, hname, role in [
+        ("usr-owner-1", "owner@autoget.ai", hash_password("Autoget2026!"), "Alexander X. Mercer", "Mr. X", "OWNER"),
+        ("usr-owner-2", "alex.mercer@autoget.ai", hash_password("AutogetOwner2026!"), "Alexander Mercer", "Mr. Mercer", "OWNER"),
+        ("usr-obs-1", "observer@autoget.ai", hash_password("AutogetObserver2026!"), "Elena Vance", "Ms. Vance", "OBSERVER"),
+    ]:
+        conn.execute(
+            "INSERT OR IGNORE INTO users (id, email, password_hash, full_name, honorific_name, role, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (uid, email, pw, fname, hname, role, ts),
+        )
+
+    conn.execute(
+        """
+        INSERT INTO company_state (
+            id, company_name, business_model, current_day, sim_running, sim_speed,
+            initial_cash, available_cash, reserved_cash, monthly_ai_budget,
+            ai_spend_mtd, escalations_used_month, escalation_monthly_limit,
+            system_status, strategy_focus, updated_at
+        ) VALUES (
+            1, ?, ?, 1, 0, '1x', ?, ?, 0.0, 2500.0, 0.0, 0, 5, 'OPERATIONAL', 'PRODUCTION_GROWTH_AND_GOVERNANCE', ?
+        )
+        """,
+        (business_name, business_model, starting_cash_usd, starting_cash_usd, ts),
+    )
+
+    for key, meta in DEFAULT_POLICIES.items():
+        conn.execute(
+            "INSERT INTO policies (policy_key, title, category, value_json, description, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, 'Owner Charter', ?)",
+            (key, meta["title"], meta["category"], json.dumps(meta["value"]), meta["description"], ts),
+        )
+
+    for pm in DEFAULT_PERMISSION_MATRIX:
+        conn.execute(
+            """
+            INSERT INTO permission_matrix (
+                action_key, action_label, ceo_perm, growth_perm, delivery_perm, resource_perm,
+                finance_perm, security_perm, intelligence_perm, tax_perm, owner_required, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                pm["action_key"], pm["action_label"], pm["ceo_perm"], pm["growth_perm"], pm["delivery_perm"],
+                pm["resource_perm"], pm["finance_perm"], pm["security_perm"], pm["intelligence_perm"],
+                pm["tax_perm"], pm["owner_required"], ts,
+            ),
+        )
+
+    prod_agents = [
+        ("CEO-001", "AUTOGEt Executive Intelligence", "Chief Executive Officer / Orchestrator", None, "Delegate business triggers, resolve policy conflicts, and govern approvals."),
+        ("GROWTH-001", "AUTOGEt Growth Intelligence", "Chief Growth Officer / Sales Manager", None, "Convert inbound storefront/CRM orders and generate commercial growth."),
+        ("DELIVERY-001", "AUTOGEt Delivery & Operations", "Head of Fulfillment & Operations", None, "Check capacity and execute 10-stage order delivery without SLA slips."),
+        ("RESOURCE-001", "AUTOGEt Procurement & Inventory", "Supply Chain & Inventory Manager", None, "Track SKU cover, reserve stock, and procure within autonomous budget."),
+        ("FINANCE-001", "AUTOGEt Finance & Accounting", "Chief Financial Officer", None, "Enforce margin floors, validate IBANs, and maintain double-entry cash."),
+        ("SECURITY-001", "AUTOGEt Cyber & Fraud Guard", "Chief Information Security Officer", None, "Scan inbound payloads for prompt injection and block payout spoofing."),
+        ("INTELLIGENCE-001", "AUTOGEt Predictive Intelligence", "Chief Data & Forecasting Officer", None, "Produce uncertainty-calibrated cash and demand forecasts from live rows."),
+        ("TAX-001", "AUTOGEt TaxGuard", "Tax Compliance & Regulatory Specialist", "Tax & VAT Compliance", "Validate VAT/sales tax categories and maintain audit-ready filings."),
+    ]
+    for aid, name, role, niche, mission in prod_agents:
+        tools = AGENT_AUTHORITY_MATRIX[aid]["allowed_tools"]
+        conn.execute(
+            """
+            INSERT INTO agents (
+                id, name, codename, role, niche_domain, status, mission,
+                responsibilities_json, permissions_json, restrictions_json, tools_json, kpis_json,
+                current_task, last_decision, last_action, model_name, invocations_count,
+                tool_calls_count, input_tokens, output_tokens, tokens_used,
+                estimated_model_cost_usd, retry_cost_usd, operating_cost_usd, budget_limit_usd,
+                decisions_count, success_rate, errors_detected, drift_score, updated_at
+            ) VALUES (?, ?, ?, ?, ?, 'ONLINE', ?, ?, ?, ?, ?, '{}', ?, 'Awaiting linked business trigger', 'Initialized clean for production', 'Groq + ToolGateway (Production)', 0, 0, 0, 0, 0, 0.0, 0.0, 0.0, 350.0, 0, 100.0, 0, 0.0, ?)
+            """,
+            (
+                aid, name, aid, role, niche, mission,
+                json.dumps([mission]), json.dumps(["Execute ToolGateway actions within RBAC policy"]),
+                json.dumps(["Cannot bypass Owner approvals or financial ledger invariants"]),
+                json.dumps(tools), "Ready for live linked business triggers", ts,
+            ),
+        )
+
+    # Real Partner Directory (Stripe, Odoo, Shopify, HubSpot, FedEx, AWS, Adyen, TaxJar + Verified Buyer Accounts)
+    real_partners = [
+        ("PTN-STRAT-STRIPE", "Stripe", "STRATEGIC_PARTNER", "Payments & Checkout Infrastructure", "Ireland", "IE3206488LH", "Stripe Partner Desk", "enterprise-ops@stripe.com", "IE29AIBK93115212345678", 99.8, "VERIFIED", "ACTIVE", 1, 0.0, 0.0, 99.9, "Primary payment gateway & Stripe Checkout webhook source."),
+        ("PTN-SUP-01", "Odoo ERP & Supply Network", "SUPPLIER", "ERP, Procurement & Inventory", "Belgium", "BE0477472701", "Odoo Enterprise Ops", "partners@odoo.com", "BE68539007547034", 98.9, "VERIFIED", "ACTIVE", 1, 0.0, 0.0, 98.5, "Primary ERP sync and verified procurement supplier network."),
+        ("PTN-STRAT-SHOPIFY", "Shopify Plus", "STRATEGIC_PARTNER", "E-Commerce Storefront Engine", "Canada", "EU372000124", "Shopify Commerce Team", "plus-support@shopify.com", "CA90000300011223344", 99.4, "VERIFIED", "ACTIVE", 1, 0.0, 0.0, 99.5, "Online storefront order webhook connector (orders/create)."),
+        ("PTN-STRAT-HUBSPOT", "HubSpot CRM", "STRATEGIC_PARTNER", "CRM & Revenue Attribution", "United States", "US-HS-88201", "HubSpot RevOps", "revops@hubspot.com", "US88200011223344", 97.9, "VERIFIED", "ACTIVE", 1, 0.0, 0.0, 98.0, "Lead & deal-won ingestion connector."),
+        ("PTN-SUP-02", "FedEx Supply Chain", "SUPPLIER", "Global Logistics & Fulfillment", "Netherlands", "NL809123440B01", "FedEx Fulfillment", "dispatch@fedex.com", "NL91ABNA0417164300", 96.8, "VERIFIED", "ACTIVE", 1, 0.0, 0.0, 96.2, "Verified parcel & pallet carrier fulfillment partner."),
+        ("PTN-SUP-AWS", "Amazon Web Services (AWS)", "SUPPLIER", "Cloud Infrastructure & Runtime", "Luxembourg", "LU26888617", "AWS EMEA Billing", "aws-billing@amazon.com", "LU280019400644750000", 99.9, "VERIFIED", "ACTIVE", 1, 0.0, 0.0, 99.9, "Cloud compute & telemetry hosting vendor."),
+        ("PTN-STRAT-TAXJAR", "TaxJar Compliance", "STRATEGIC_PARTNER", "Automated VAT & Sales Tax", "United States", "US-TJ-44109", "TaxJar Compliance API", "support@taxjar.com", "US4410988776655", 99.5, "VERIFIED", "ACTIVE", 1, 0.0, 0.0, 99.5, "Cross-border VAT & nexus rate engine backing TAX-001."),
+        ("PTN-CUST-01", "Acme Retail Group GmbH", "CUSTOMER", "Consumer Electronics Retail", "Germany", "DE298411092", "Clara Weber", "buying@acmeretail.example", "DE44500105175407324931", 96.5, "VERIFIED", "ACTIVE", 0, 0.0, 0.0, 98.0, "Verified B2B & retail buyer account."),
+        ("PTN-CUST-02", "NovaCommerce SAS", "CUSTOMER", "Omnichannel Distribution", "France", "FR71492018455", "Lucas Bernard", "orders@novacommerce.example", "FR7630006000011234567890189", 94.2, "VERIFIED", "ACTIVE", 0, 0.0, 0.0, 96.0, "Verified French enterprise buyer account (20% domestic VAT)."),
+    ]
+    for p in real_partners:
+        conn.execute(
+            """
+            INSERT INTO partners (
+                id, name, partner_type, sector, country, vat_id, contact_name, contact_email,
+                verified_iban, reliability_score, kyc_status, status, active_contracts,
+                total_volume_usd, outstanding_balance_usd, on_time_rate, risk_notes, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (*p, ts),
+        )
+
+    # Clean fulfillment zones (SECURE, zero simulated intrusions)
+    for zid, zname, purpose in [
+        ("ZONE_A", "ZONE_A — Primary Fulfillment", "Order packing, kitting & outbound dispatch"),
+        ("ZONE_B", "ZONE_B — Assembly & QA", "Product inspection & packaging line"),
+        ("ZONE_C", "ZONE_C — Returns & Metrology", "Quality check & SLA diagnostics"),
+        ("ZONE_D", "ZONE_D — Inventory Vault", "Stocked SKU storage & pallet staging"),
+        ("ZONE_E", "ZONE_E — Cloud & API Gateway", "Stripe / Odoo / Shopify webhook ingestion"),
+    ]:
+        conn.execute(
+            "INSERT INTO iot_zones (id, name, purpose, security_status, equipment_health_pct, temperature_c, vibration_mm_s, power_kw, worker_count, active_incidents, risk_score, updated_at) VALUES (?, ?, ?, 'SECURE', 99.5, 21.0, 0.3, 18.0, 2, 0, 0.0, ?)",
+            (zid, zname, purpose, ts),
+        )
+
+    # Clean inventory SKUs aligned with the exemplary business
+    for r in [
+        ("RES-MAT-01", "MAT-TI64-BILLET", "Precision Alloy & Hardware Stock", "MATERIAL", "ZONE_D", 120.0, 0.0, "units", 20.0, 145.0, 12.0, "AVAILABLE", "PTN-SUP-01"),
+        ("RES-MAT-02", "MAT-AL7075-T6", "Electronics & Enclosure Components", "MATERIAL", "ZONE_D", 250.0, 0.0, "units", 30.0, 48.0, 18.0, "AVAILABLE", "PTN-SUP-01"),
+        ("RES-EQP-01", "EQP-PACK-A1", "Automated Fulfillment & Dispatch Cell", "EQUIPMENT", "ZONE_A", 2.0, 0.0, "lines", 1.0, 18000.0, 20.0, "AVAILABLE", "PTN-SUP-02"),
+        ("RES-SRV-01", "SRV-API-GW", "Stripe / Odoo / Shopify Webhook Compute", "SERVICE", "ZONE_E", 500.0, 0.0, "compute-hrs", 25.0, 15.0, 10.0, "AVAILABLE", "PTN-SUP-AWS"),
+    ]:
+        conn.execute(
+            "INSERT INTO resources (id, sku, name, category, zone_id, quantity, reserved_qty, unit, min_threshold, unit_cost_usd, utilization_pct, status, supplier_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (*r, ts),
+        )
+
+    seed_catalog_from_items(
+        conn,
+        catalog_items or EXEMPLARY_BUSINESSES[0]["catalog_preset"],
+        replace_if_no_orders=True,
+    )
+
+    append_audit_ledger(
+        conn,
+        sim_day=1,
+        module="OVERVIEW",
+        actor="SYSTEM_GENESIS",
+        action="PRODUCTION_WORKSPACE_INITIALIZED",
+        entity_id="AUTOGET-PROD",
+        previous_state="UNINITIALIZED",
+        new_state=f"READY ({business_name}, Cash=${starting_cash_usd:,.2f})",
+        reason="Clean production workspace ready with zero dummy operational rows; awaiting business triggers.",
+        outcome="SUCCESS",
+        permission_check="GENESIS_VERIFIED",
+        created_at=ts,
+    )
+
+
 def ensure_seeded(force_reset: bool = False) -> None:
+    ensure_control_seeded(force_reset=force_reset)
+    mode = get_active_mode()
+    if mode == "PRODUCTION":
+        with get_conn() as conn:
+            init_schema(conn)
+            if force_reset:
+                for t in (
+                    "scheduled_tasks", "customer_orders", "product_catalog", "sessions", "scenario_runs", "synthetic_emails",
+                    "iot_executions", "iot_devices", "iot_zones", "security_incidents", "tax_compliance_records",
+                    "purchase_orders", "approvals", "alerts", "agent_tasks", "agent_messages", "decision_traces",
+                    "financial_transactions", "invoices", "project_events", "projects", "needs", "resources",
+                    "partners", "agent_memories", "agents", "permission_matrix", "policies", "audit_ledger",
+                    "company_state", "users",
+                ):
+                    conn.execute(f"DROP TABLE IF EXISTS {t};")
+                init_schema(conn)
+            if not conn.execute("SELECT id FROM company_state WHERE id = 1").fetchone():
+                seed_production_workspace(conn)
+        return
+
     with get_conn() as conn:
         init_schema(conn)
         if force_reset:
             tables = [
+                "scheduled_tasks",
+                "customer_orders",
+                "product_catalog",
                 "sessions",
                 "scenario_runs",
                 "synthetic_emails",
@@ -64,8 +514,30 @@ def ensure_seeded(force_reset: bool = False) -> None:
 
         existing = conn.execute("SELECT id FROM company_state WHERE id = 1").fetchone()
         if existing:
+            seed_product_catalog(conn)
             return
         _seed_all(conn)
+        seed_product_catalog(conn)
+        # Seed sample scheduled tasks for Simulation mode calendar
+        from datetime import date, timedelta
+        base_d = date.today()
+        ts = utc_now_iso()
+        sim_tasks = [
+            ("TSK-101", "Day 9 · CNC Batch Tolerance Audit", "Review PRJ-101 spindle telemetry & CMM inspection schedule.", "DELIVERY-001", base_d.isoformat(), "09:30", 9, 60, "HIGH", "DELIVERY", "SCHEDULED"),
+            ("TSK-102", "Day 10 · Growth Outreach Follow-Up", "Send tailored DFM quote pack to Helios & Kronos prospects.", "GROWTH-001", (base_d + timedelta(days=1)).isoformat(), "11:00", 10, 45, "MEDIUM", "GROWTH", "SCHEDULED"),
+            ("TSK-103", "Day 12 · Ti-6Al-4V Inventory Reorder", "Verify supplier KYB and trigger restock if stock < 15 units.", "RESOURCE-001", (base_d + timedelta(days=3)).isoformat(), "14:00", 12, 30, "HIGH", "INVENTORY", "SCHEDULED"),
+            ("TSK-104", "Day 15 · TaxGuard Mid-Month VAT Filing", "Reconcile output/input VAT ledger and prepare EU return.", "TAX-001", (base_d + timedelta(days=6)).isoformat(), "10:00", 15, 90, "CRITICAL", "COMPLIANCE", "SCHEDULED"),
+        ]
+        for tid, title, desc, aid, sdate, stime, sday, dur, prio, cat, st in sim_tasks:
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO scheduled_tasks (
+                    id, title, description, assigned_agent_id, scheduled_date, scheduled_time,
+                    sim_day, duration_mins, priority, category, status, created_by, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'SIMULATION_SEED', ?, ?)
+                """,
+                (tid, title, desc, aid, sdate, stime, sday, dur, prio, cat, st, ts, ts),
+            )
 
 
 def _seed_all(conn: sqlite3.Connection) -> None:

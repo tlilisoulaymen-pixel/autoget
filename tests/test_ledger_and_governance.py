@@ -18,6 +18,7 @@ from governance.provenance import inherit_memory_trust, record_agent_memory, sca
 def isolated_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     db_file = tmp_path / "test_autoget_v2.db"
     monkeypatch.setenv("AUTOGET_DB_PATH", str(db_file))
+    monkeypatch.setenv("AUTOGET_FORCE_MODE", "SIMULATION")
     ToolGateway.reset_circuit_breakers()
     ensure_seeded(force_reset=True)
     yield db_file

@@ -75,13 +75,12 @@ export const WorkPage: React.FC<WorkPageProps> = ({ refreshTick, canManage, onRe
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-cyan-400">
-            Operational Execution Center
-          </span>
-          <h1 className="text-xl font-extrabold text-white mt-0.5">Work & 10-Stage Project Lifecycle</h1>
-        </div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-[22px] font-semibold leading-tight text-white">Work</h1>
+          </div>
+                  </div>
         <PageReportHistoryBar moduleKey="WORK" pageTitle="Work & Project Operations" />
       </div>
 
@@ -101,7 +100,7 @@ export const WorkPage: React.FC<WorkPageProps> = ({ refreshTick, canManage, onRe
                 key={p.id}
                 onClick={() => setSelectedId(p.id)}
                 className={`w-full text-left autoget-card rounded-2xl p-4 transition ${
-                  active ? 'border-cyan-400/60 shadow-[0_0_20px_rgba(6,182,212,0.18)]' : 'hover:border-slate-700'
+                  active ? 'border-cyan-400/60 shadow-[0_0_20px_rgba(255,122,69,0.18)]' : 'hover:border-slate-700'
                 }`}
               >
                 <div className="flex items-center justify-between text-xs font-mono">
@@ -118,7 +117,7 @@ export const WorkPage: React.FC<WorkPageProps> = ({ refreshTick, canManage, onRe
                     {p.status}
                   </span>
                 </div>
-                <h3 className="text-sm font-bold text-white mt-1.5">{p.title}</h3>
+                <h3 className="text-sm font-semibold text-white mt-1.5">{p.title}</h3>
                 <div className="text-xs text-slate-400">{p.customer_name}</div>
 
                 <div className="grid grid-cols-3 gap-2 mt-3 text-[11px] font-mono">
@@ -172,10 +171,10 @@ export const WorkPage: React.FC<WorkPageProps> = ({ refreshTick, canManage, onRe
                   <button
                     onClick={() => handleAdvance(detail.project.id)}
                     disabled={advancing}
-                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold text-xs shadow-lg disabled:opacity-50"
+                    className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[10px] gap-1.5 px-3.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs shadow-lg disabled:opacity-50 font-semibold transition-colors"
                   >
                     <Play className="w-3.5 h-3.5" />
-                    <span>{advancing ? 'Coordinating...' : 'Advance Next Lifecycle Stage'}</span>
+                    <span>{advancing ? 'Advancing…' : 'Advance to next stage'}</span>
                   </button>
                 )}
               </div>
@@ -183,7 +182,7 @@ export const WorkPage: React.FC<WorkPageProps> = ({ refreshTick, canManage, onRe
               {/* 10-Stage Visual Stepper */}
               <div>
                 <div className="text-xs font-semibold text-slate-200 mb-2.5">
-                  Autonomous 10-Stage Lifecycle Pipeline
+                  Lifecycle
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                   {STAGES.map((st, idx) => {
@@ -233,9 +232,11 @@ export const WorkPage: React.FC<WorkPageProps> = ({ refreshTick, canManage, onRe
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-900/70 border border-slate-800">
-                  <span className="text-[10px] text-slate-400 block">Assigned Agents</span>
-                  <span className="text-xs font-mono text-purple-300">
-                    {(detail.project.assigned_agents || []).join(', ')}
+                  <span className="text-[10px] text-slate-400 block">Agents</span>
+                  <span className="mt-1 flex flex-wrap gap-1">
+                    {(detail.project.assigned_agents || []).map((a: string) => (
+                      <span key={a} className="rounded-md border border-slate-700 bg-slate-800/60 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">{a}</span>
+                    ))}
                   </span>
                 </div>
               </div>
@@ -243,7 +244,7 @@ export const WorkPage: React.FC<WorkPageProps> = ({ refreshTick, canManage, onRe
               {/* Activity Timeline */}
               <div>
                 <div className="text-xs font-semibold text-slate-200 mb-2">
-                  Auditable Project Activity Timeline
+                  Activity
                 </div>
                 <div className="space-y-2 max-h-64 overflow-y-auto">
                   {(detail.events || []).map((ev: any) => (
@@ -270,7 +271,7 @@ export const WorkPage: React.FC<WorkPageProps> = ({ refreshTick, canManage, onRe
             </div>
           ) : (
             <div className="autoget-card rounded-2xl p-8 text-center text-xs text-slate-400">
-              Select a project on the left to inspect its 10-stage autonomous lifecycle.
+              Pick a project to see its lifecycle.
             </div>
           )}
         </div>

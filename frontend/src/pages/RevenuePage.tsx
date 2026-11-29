@@ -14,6 +14,7 @@ import {
 } from 'recharts';
 import { apiFetch, fmtUsd } from '../api/client';
 import { PageReportHistoryBar } from '../components/PageReportHistoryBar';
+import { PageSkeleton } from '@/components/ui/kit';
 
 interface RevenuePageProps {
   refreshTick: number;
@@ -28,20 +29,19 @@ export const RevenuePage: React.FC<RevenuePageProps> = ({ refreshTick }) => {
   }, [refreshTick, horizon]);
 
   if (!data) {
-    return <div className="p-8 text-xs font-mono text-slate-400">Loading financial performance analytics...</div>;
+    return <PageSkeleton label="Loading revenue…" />;
   }
 
   const { financial: fin, forecast, revenue_by_project, revenue_by_customer, agent_costs } = data;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-cyan-400">
-            Financial Performance & Quantitative Forecasting
-          </span>
-          <h1 className="text-xl font-extrabold text-white mt-0.5">Revenue, Margin & Cash Flow Analytics</h1>
-        </div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-[22px] font-semibold leading-tight text-white">Revenue</h1>
+          </div>
+                  </div>
         <div className="flex items-center gap-2">
           {[7, 12, 22].map((h) => (
             <button
@@ -49,7 +49,7 @@ export const RevenuePage: React.FC<RevenuePageProps> = ({ refreshTick }) => {
               onClick={() => setHorizon(h)}
               className={`px-2.5 py-1.5 rounded-xl text-xs font-mono border ${
                 horizon === h
-                  ? 'bg-purple-500/20 text-purple-300 border-purple-400/40'
+                  ? 'bg-[#22180F] text-slate-100 border-[#4A2D1C]'
                   : 'bg-slate-900 text-slate-400 border-slate-800'
               }`}
             >
@@ -81,22 +81,22 @@ export const RevenuePage: React.FC<RevenuePageProps> = ({ refreshTick }) => {
       <div className="autoget-card rounded-2xl p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
-            <h2 className="text-sm font-bold text-white">
-              Historical Cash & Revenue vs. AI Forecast with Uncertainty Bounds
+            <h2 className="text-sm font-semibold text-white">
+              Cash and revenue vs. forecast
             </h2>
             <p className="text-xs text-slate-400">
-              Clearly separates settled ledger history (Days 1–{fin.current_day}) from ORACLE-06 projections (+{horizon} days)
+              Days 1–{fin.current_day} from the ledger, then a {horizon}-day forecast.
             </p>
           </div>
         </div>
         <div className="h-72">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={forecast.series}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-              <XAxis dataKey="label" tick={{ fill: '#94a3b8', fontSize: 10 }} />
-              <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} tickFormatter={(v) => `$${Math.round(v / 1000)}k`} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#232830" />
+              <XAxis dataKey="label" tick={{ fill: '#9AA3AD', fontSize: 10 }} />
+              <YAxis tick={{ fill: '#9AA3AD', fontSize: 10 }} tickFormatter={(v) => `$${Math.round(v / 1000)}k`} />
               <Tooltip
-                contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: 12, fontSize: 12 }}
+                contentStyle={{ backgroundColor: '#12151A', borderColor: '#2E343D', borderRadius: 12, fontSize: 12 }}
                 formatter={(val: any) => fmtUsd(Number(val))}
               />
               <Legend wrapperStyle={{ fontSize: 11 }} />
@@ -105,20 +105,20 @@ export const RevenuePage: React.FC<RevenuePageProps> = ({ refreshTick }) => {
                 dataKey="cash_upper_bound"
                 name="Forecast Upper Bound"
                 stroke="none"
-                fill="#a855f7"
+                fill="#FFC700"
                 fillOpacity={0.12}
               />
-              <Line type="monotone" dataKey="actual_cash" name="Actual Cash (Ledger)" stroke="#22d3ee" strokeWidth={2.6} />
+              <Line type="monotone" dataKey="actual_cash" name="Actual Cash (Ledger)" stroke="#FF7A45" strokeWidth={2.6} />
               <Line
                 type="monotone"
                 dataKey="forecast_cash"
-                name="Predicted Cash (ORACLE-06)"
-                stroke="#a855f7"
+                name="Forecast cash"
+                stroke="#FFC700"
                 strokeWidth={2.2}
                 strokeDasharray="6 4"
               />
-              <Bar dataKey="actual_revenue" name="Daily Actual Revenue" fill="#10b981" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="forecast_revenue" name="Predicted Daily Revenue" fill="#6366f1" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="actual_revenue" name="Daily Actual Revenue" fill="#4CC38A" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="forecast_revenue" name="Predicted Daily Revenue" fill="#FFC700" radius={[4, 4, 0, 0]} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
@@ -127,27 +127,27 @@ export const RevenuePage: React.FC<RevenuePageProps> = ({ refreshTick }) => {
       {/* Profitability by Project + Agent Cost Analytics */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="autoget-card rounded-2xl p-5">
-          <h3 className="text-sm font-bold text-white mb-3">Revenue vs. Estimated Cost by Project</h3>
+          <h3 className="text-sm font-semibold text-white mb-3">Revenue and cost by project</h3>
           <div className="h-60">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={revenue_by_project}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="id" tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} tickFormatter={(v) => `$${Math.round(v / 1000)}k`} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#232830" />
+                <XAxis dataKey="id" tick={{ fill: '#9AA3AD', fontSize: 11 }} />
+                <YAxis tick={{ fill: '#9AA3AD', fontSize: 10 }} tickFormatter={(v) => `$${Math.round(v / 1000)}k`} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: 12, fontSize: 12 }}
+                  contentStyle={{ backgroundColor: '#12151A', borderColor: '#2E343D', borderRadius: 12, fontSize: 12 }}
                   formatter={(v: any) => fmtUsd(Number(v))}
                 />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="quoted_price_usd" name="Quoted Revenue" fill="#06b6d4" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="estimated_cost_usd" name="Estimated Cost" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="quoted_price_usd" name="Quoted Revenue" fill="#FF7A45" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="estimated_cost_usd" name="Estimated Cost" fill="#F2C14E" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
         <div className="autoget-card rounded-2xl p-5">
-          <h3 className="text-sm font-bold text-white mb-3">Revenue by Customer & AI Operating Costs</h3>
+          <h3 className="text-sm font-semibold text-white mb-3">Revenue by customer</h3>
           <div className="space-y-2.5 mb-4">
             {revenue_by_customer.map((c: any) => (
               <div key={c.id} className="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 text-xs">
@@ -165,7 +165,7 @@ export const RevenuePage: React.FC<RevenuePageProps> = ({ refreshTick }) => {
             ))}
           </div>
 
-          <div className="text-xs font-semibold text-purple-300 mb-2">AI Fleet Token Spend Breakdown</div>
+          <div className="text-xs font-semibold text-purple-300 mb-2">AI spend by agent</div>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {agent_costs.map((a: any) => (
               <div key={a.id} className="p-2 rounded-lg bg-slate-950 border border-slate-800 text-[11px] font-mono">

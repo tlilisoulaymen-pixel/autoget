@@ -37,37 +37,34 @@ export const DecisionExplorerPage: React.FC<DecisionExplorerPageProps> = ({ refr
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-purple-400">
-            Explainable AI Governance & Structured Provenance Audit
-          </span>
-          <h1 className="text-xl font-extrabold text-white mt-0.5">
-            AI Intelligence & Decision Explorer (8-Agent Traceability)
-          </h1>
-        </div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-[22px] font-semibold leading-tight text-white">Decisions</h1>
+          </div>
+                  </div>
         <PageReportHistoryBar moduleKey="DECISION_EXPLORER" pageTitle="AI Decision Explorer" />
       </div>
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2.5 autoget-card rounded-2xl p-3.5">
         <span className="text-xs font-mono text-slate-400 flex items-center gap-1.5 px-2">
-          <Filter className="w-3.5 h-3.5 text-cyan-400" /> Filters:
+          <Filter className="w-3.5 h-3.5 text-cyan-400" /> Filter
         </span>
         <select
           value={agentFilter}
           onChange={(e) => setAgentFilter(e.target.value)}
           className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs font-mono text-white"
         >
-          <option value="ALL">All 8 Specialized Agents</option>
-          <option value="CEO-001">CEO-001 (Master Orchestrator)</option>
+          <option value="ALL">All agents</option>
+          <option value="CEO-001">CEO-001 · Executive</option>
           <option value="GROWTH-001">GROWTH-001 (Growth & Sales)</option>
-          <option value="DELIVERY-001">DELIVERY-001 (Delivery & Ops)</option>
-          <option value="RESOURCE-001">RESOURCE-001 (Procurement & Stock)</option>
-          <option value="FINANCE-001">FINANCE-001 (CFO & Accounting)</option>
-          <option value="SECURITY-001">SECURITY-001 (Cybersecurity & Fraud)</option>
-          <option value="INTELLIGENCE-001">INTELLIGENCE-001 (BI & Forecasting)</option>
-          <option value="TAX-001">TAX-001 (TaxGuard VAT Specialist)</option>
+          <option value="DELIVERY-001">DELIVERY-001 · Operations</option>
+          <option value="RESOURCE-001">RESOURCE-001 · Supply</option>
+          <option value="FINANCE-001">FINANCE-001 · Finance</option>
+          <option value="SECURITY-001">SECURITY-001 · Guardian</option>
+          <option value="INTELLIGENCE-001">INTELLIGENCE-001 · Predictive</option>
+          <option value="TAX-001">TAX-001 · TaxGuard</option>
         </select>
 
         <select
@@ -75,7 +72,7 @@ export const DecisionExplorerPage: React.FC<DecisionExplorerPageProps> = ({ refr
           onChange={(e) => setRiskFilter(e.target.value)}
           className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs font-mono text-white"
         >
-          <option value="ALL">All Risk Levels</option>
+          <option value="ALL">All risk levels</option>
           <option value="LOW">LOW</option>
           <option value="MEDIUM">MEDIUM</option>
           <option value="HIGH">HIGH</option>
@@ -87,7 +84,7 @@ export const DecisionExplorerPage: React.FC<DecisionExplorerPageProps> = ({ refr
           onChange={(e) => setStatusFilter(e.target.value)}
           className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs font-mono text-white"
         >
-          <option value="ALL">All Outcomes</option>
+          <option value="ALL">All outcomes</option>
           <option value="SUCCESS">SUCCESS</option>
           <option value="NEGOTIATED">NEGOTIATED</option>
           <option value="BLOCKED">BLOCKED</option>
@@ -107,7 +104,7 @@ export const DecisionExplorerPage: React.FC<DecisionExplorerPageProps> = ({ refr
                   setWhyOverlay(null);
                 }}
                 className={`w-full text-left autoget-card rounded-2xl p-4 transition ${
-                  active ? 'border-purple-400 shadow-[0_0_20px_rgba(168,85,247,0.2)]' : 'hover:border-slate-700'
+                  active ? 'border-purple-400 shadow-[0_0_20px_rgba(255,199,0,0.2)]' : 'hover:border-slate-700'
                 }`}
               >
                 <div className="flex items-center justify-between font-mono text-[10px]">
@@ -126,7 +123,7 @@ export const DecisionExplorerPage: React.FC<DecisionExplorerPageProps> = ({ refr
                     {t.status}
                   </span>
                 </div>
-                <div className="text-xs font-bold text-white mt-1.5">{t.action_type}</div>
+                <div className="text-sm font-semibold text-white mt-1.5">{t.action_type}</div>
                 <div className="text-[11px] text-slate-300 mt-1 line-clamp-2">{t.decision_made}</div>
                 <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-slate-800/80 font-mono text-[10px] text-slate-400">
                   <span>Day {t.sim_day} • Risk: {t.risk_level}</span>
@@ -145,12 +142,12 @@ export const DecisionExplorerPage: React.FC<DecisionExplorerPageProps> = ({ refr
                   <div className="font-mono text-xs text-purple-300">
                     {selected.trace_code} • {selected.agent_id} ({selected.agent_name}) • Day {selected.sim_day}
                   </div>
-                  <h2 className="text-lg font-extrabold text-white mt-1">{selected.action_type}</h2>
+                  <h2 className="text-lg font-semibold text-white mt-1">{selected.action_type}</h2>
                 </div>
                 <div className="flex items-center gap-3">
                   <button
                     onClick={() => loadWhy(selected.id)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/45 text-xs font-bold text-purple-200"
+                    className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[10px] gap-1.5 px-3 bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/45 text-xs text-purple-200 font-semibold transition-colors"
                   >
                     <HelpCircle className="w-4 h-4" /> Why did you do this?
                   </button>
@@ -171,9 +168,9 @@ export const DecisionExplorerPage: React.FC<DecisionExplorerPageProps> = ({ refr
                 </div>
               )}
 
-              <div className="rounded-xl bg-[#050811] border border-slate-800 p-4">
+              <div className="rounded-xl bg-[#08090B] border border-slate-800 p-4">
                 <div className="text-[10px] font-mono uppercase text-slate-400 mb-3 flex items-center gap-1.5">
-                  <GitBranch className="w-3.5 h-3.5 text-cyan-400" /> Visual Multi-Agent Consultation & Policy Graph
+                  <GitBranch className="w-3.5 h-3.5 text-cyan-400" /> Who was consulted
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
                   <div className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-200">
@@ -200,22 +197,22 @@ export const DecisionExplorerPage: React.FC<DecisionExplorerPageProps> = ({ refr
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs">
                 <div className="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800">
-                  <div className="font-mono text-[10px] text-cyan-300 uppercase">1. Information Received</div>
+                  <div className="font-mono text-[10px] text-cyan-300 uppercase">Input</div>
                   <p className="text-slate-200 mt-1">{selected.input_summary}</p>
                 </div>
                 <div className="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800">
-                  <div className="font-mono text-[10px] text-cyan-300 uppercase">2 & 3. Source & Trust Level</div>
+                  <div className="font-mono text-[10px] text-cyan-300 uppercase">Source and trust</div>
                   <p className="text-white font-medium mt-1">{selected.information_source}</p>
                   <span className="inline-block mt-1.5 px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 font-mono text-[10px] text-amber-300">
                     Trust: {selected.source_trust_level}
                   </span>
                 </div>
                 <div className="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800">
-                  <div className="font-mono text-[10px] text-purple-300 uppercase">4. Applicable Written Policy</div>
+                  <div className="font-mono text-[10px] text-purple-300 uppercase">Policy applied</div>
                   <p className="text-slate-200 mt-1 font-mono text-[11px]">{selected.applicable_policy}</p>
                 </div>
                 <div className="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800">
-                  <div className="font-mono text-[10px] text-purple-300 uppercase">5. Gateway Tools Executed</div>
+                  <div className="font-mono text-[10px] text-purple-300 uppercase">Tools called</div>
                   <div className="flex flex-wrap gap-1.5 mt-1.5">
                     {(selected.tools_used || []).map((tl) => (
                       <span key={tl} className="px-2 py-0.5 rounded bg-slate-950 border border-slate-700 font-mono text-[10px] text-cyan-300">
@@ -228,9 +225,9 @@ export const DecisionExplorerPage: React.FC<DecisionExplorerPageProps> = ({ refr
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs">
                 <div className="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800">
-                  <div className="font-mono text-[10px] text-cyan-300 uppercase mb-2">6. Agents Consulted</div>
+                  <div className="font-mono text-[10px] text-cyan-300 uppercase mb-2">Agents consulted</div>
                   {(selected.consulted_agents || []).length === 0 ? (
-                    <p className="text-slate-400">Direct specialist check within assigned authority.</p>
+                    <p className="text-slate-400">Checked by the specialist, within its authority.</p>
                   ) : (
                     <div className="space-y-1.5">
                       {selected.consulted_agents.map((c, idx) => (
@@ -245,7 +242,7 @@ export const DecisionExplorerPage: React.FC<DecisionExplorerPageProps> = ({ refr
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800">
-                  <div className="font-mono text-[10px] text-cyan-300 uppercase mb-2">7. Alternatives Considered</div>
+                  <div className="font-mono text-[10px] text-cyan-300 uppercase mb-2">Alternatives</div>
                   <div className="space-y-1.5">
                     {(selected.alternatives_considered || []).map((alt, idx) => (
                       <div
@@ -269,20 +266,20 @@ export const DecisionExplorerPage: React.FC<DecisionExplorerPageProps> = ({ refr
 
               <div className="p-4 rounded-xl bg-gradient-to-r from-cyan-950/35 to-purple-950/30 border border-cyan-500/30 space-y-2 text-xs">
                 <div>
-                  <span className="font-mono text-[10px] uppercase text-cyan-300 block">8. Decision Made</span>
-                  <span className="text-sm font-bold text-white">{selected.decision_made}</span>
+                  <span className="font-mono text-[10px] uppercase text-cyan-300 block">Decision</span>
+                  <span className="text-sm font-semibold text-white">{selected.decision_made}</span>
                 </div>
                 <div>
-                  <span className="font-mono text-[10px] uppercase text-purple-300 block">9. Why Decision Was Made</span>
+                  <span className="font-mono text-[10px] uppercase text-purple-300 block">Why</span>
                   <span className="text-slate-200">{selected.reason}</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800/80">
                   <div>
-                    <span className="font-mono text-[10px] uppercase text-slate-400 block">10. Expected Result</span>
+                    <span className="font-mono text-[10px] uppercase text-slate-400 block">Expected</span>
                     <span className="text-slate-300">{selected.expected_result}</span>
                   </div>
                   <div>
-                    <span className="font-mono text-[10px] uppercase text-emerald-300 block">11. Actual Recorded Outcome</span>
+                    <span className="font-mono text-[10px] uppercase text-emerald-300 block">Actual outcome</span>
                     <span className="text-emerald-200 font-medium">{selected.actual_outcome}</span>
                   </div>
                 </div>
@@ -290,7 +287,7 @@ export const DecisionExplorerPage: React.FC<DecisionExplorerPageProps> = ({ refr
             </div>
           ) : (
             <div className="autoget-card rounded-2xl p-8 text-center text-xs text-slate-400">
-              No decision traces match the selected filters.
+              No decisions match these filters.
             </div>
           )}
         </div>

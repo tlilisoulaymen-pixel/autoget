@@ -43,17 +43,17 @@ export const PageReportHistoryBar: React.FC<PageReportHistoryBarProps> = ({ modu
       <div className="flex flex-wrap items-center gap-2">
         <button
           onClick={openReport}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/35 transition"
+          className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-[10px] gap-2 px-3.5 text-[13px] font-semibold bg-slate-900 hover:bg-[#171B21] text-slate-100 border border-slate-700 hover:border-slate-600 transition-colors"
         >
-          <FileText className="w-3.5 h-3.5" />
-          <span>REPORT</span>
+          <FileText className="size-4 text-slate-400" />
+          <span>Report</span>
         </button>
         <button
           onClick={() => openHistory(false)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/80 transition"
+          className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-[10px] gap-2 px-3.5 text-[13px] font-semibold bg-slate-900 hover:bg-[#171B21] text-slate-100 border border-slate-700 hover:border-slate-600 transition-colors"
         >
-          <History className="w-3.5 h-3.5 text-purple-400" />
-          <span>HISTORY</span>
+          <History className="size-4 text-slate-400" />
+          <span>History</span>
         </button>
       </div>
 
@@ -70,20 +70,20 @@ export const PageReportHistoryBar: React.FC<PageReportHistoryBarProps> = ({ modu
               </div>
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => downloadWithToken(`/api/reports/${moduleKey}/pdf`, `AUTOGEt_${moduleKey}_Report.pdf`)}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-xs font-medium text-cyan-200"
+                  onClick={() => downloadWithToken(`/api/reports/${moduleKey}/pdf`, `AUTOGET_${moduleKey}_Report.pdf`)}
+                  className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[10px] gap-1 px-2.5 bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-xs font-medium text-cyan-200 transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" /> PDF
                 </button>
                 <button
-                  onClick={() => downloadWithToken(`/api/reports/${moduleKey}/csv`, `AUTOGEt_${moduleKey}_Report.csv`)}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-xs font-medium text-emerald-200"
+                  onClick={() => downloadWithToken(`/api/reports/${moduleKey}/csv`, `AUTOGET_${moduleKey}_Report.csv`)}
+                  className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[10px] gap-1 px-2.5 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-xs font-medium text-emerald-200 transition-colors"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5" /> CSV
                 </button>
                 <button
                   onClick={() => setReportOpen(false)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white"
+                  aria-label="Close" className="flex size-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -91,7 +91,7 @@ export const PageReportHistoryBar: React.FC<PageReportHistoryBarProps> = ({ modu
             </div>
 
             {loading || !reportData ? (
-              <div className="p-10 text-center text-xs font-mono text-slate-400">Compiling live module report...</div>
+              <div className="p-10 text-center text-xs font-mono text-slate-400">Building report…</div>
             ) : (
               <div className="flex-1 overflow-y-auto p-6 space-y-5">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -104,7 +104,7 @@ export const PageReportHistoryBar: React.FC<PageReportHistoryBarProps> = ({ modu
                 </div>
 
                 <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
-                  <div className="text-xs font-semibold text-cyan-300 mb-2">Company Financial Impact Snapshot</div>
+                  <div className="text-xs font-semibold text-cyan-300 mb-2">Financial impact</div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
                     <div>
                       <span className="text-slate-500 block">Total Cash</span>
@@ -126,7 +126,7 @@ export const PageReportHistoryBar: React.FC<PageReportHistoryBarProps> = ({ modu
                 </div>
 
                 <div className="rounded-xl border border-purple-500/25 bg-purple-500/5 p-4">
-                  <div className="text-xs font-semibold text-purple-300 mb-2">AI Strategic Recommendations (ORACLE-06)</div>
+                  <div className="text-xs font-semibold text-purple-300 mb-2">Recommendations</div>
                   <ul className="space-y-1.5 text-xs text-slate-200">
                     {reportData.recommendations.map((rec: string, i: number) => (
                       <li key={i} className="flex items-start gap-2">
@@ -171,7 +171,7 @@ export const PageReportHistoryBar: React.FC<PageReportHistoryBarProps> = ({ modu
               <div>
                 <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-wider text-purple-300">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>SHA-256 Hash-Chained Audit Ledger</span>
+                  <span>Audit ledger</span>
                 </div>
                 <h3 className="text-base font-bold text-white">
                   {globalAudit ? 'Global Company Audit Log' : `${pageTitle} — State Transition History`}
@@ -180,20 +180,20 @@ export const PageReportHistoryBar: React.FC<PageReportHistoryBarProps> = ({ modu
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => openHistory(!globalAudit)}
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-200 hover:border-cyan-400/50"
+                  className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[10px] gap-1.5 px-2.5 bg-slate-900 border border-slate-700 text-xs text-slate-200 hover:border-cyan-400/50 font-semibold transition-colors"
                 >
                   <Globe className="w-3.5 h-3.5 text-cyan-400" />
                   <span>{globalAudit ? 'Show Module Only' : 'Show Global Ledger'}</span>
                 </button>
                 <button
                   onClick={() => downloadWithToken('/api/ledger/jsonl', 'autoget_audit_ledger.jsonl')}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-purple-500/20 border border-purple-400/40 text-xs text-purple-200"
+                  className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[10px] gap-1 px-2.5 bg-purple-500/20 border border-purple-400/40 text-xs text-purple-200 font-semibold transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" /> JSONL
                 </button>
                 <button
                   onClick={() => setHistoryOpen(false)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white"
+                  aria-label="Close" className="flex size-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -220,7 +220,7 @@ export const PageReportHistoryBar: React.FC<PageReportHistoryBarProps> = ({ modu
                       <tr key={row.id} className="hover:bg-slate-900/50">
                         <td className="py-2.5 px-2 font-mono text-[11px] whitespace-nowrap">
                           <div className="text-cyan-300">Day {row.sim_day}</div>
-                          <div className="text-[9px] text-slate-500">{row.entry_hash?.slice(0, 10)}…</div>
+                          <div className="text-[10px] text-slate-500">{row.entry_hash?.slice(0, 10)}…</div>
                         </td>
                         <td className="py-2.5 px-2 font-mono text-[11px] text-purple-300 whitespace-nowrap">
                           {row.actor}

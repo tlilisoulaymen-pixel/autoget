@@ -1,6 +1,9 @@
 import React from 'react';
 import {
   LayoutDashboard,
+  ClipboardList,
+  Rocket,
+  CalendarDays,
   Users,
   Briefcase,
   Compass,
@@ -9,10 +12,12 @@ import {
   TrendingUp,
   Network,
   Cpu,
-  Box,
   BrainCircuit,
   Scale,
   FlaskConical,
+  Map as MapIcon,
+  Route,
+  Boxes,
   X,
 } from 'lucide-react';
 import { PageKey } from '../types';
@@ -27,23 +32,39 @@ interface LeftSidebarProps {
   onCloseMobile: () => void;
 }
 
-const COMPANY_ITEMS: Array<{ key: PageKey; label: string; icon: React.ComponentType<any> }> = [
+type NavItem = { key: PageKey; label: string; icon: React.ComponentType<any>; badge?: string };
+
+const COMPANY_ITEMS: NavItem[] = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { key: 'order-intake', label: 'Order intake', icon: ClipboardList, badge: 'FLOW' },
+  { key: 'growth', label: 'Growth engine', icon: Rocket, badge: 'GEN' },
+  { key: 'calendar', label: 'Task calendar', icon: CalendarDays },
   { key: 'partners', label: 'Partners', icon: Users },
   { key: 'work', label: 'Work', icon: Briefcase },
   { key: 'needs', label: 'Needs', icon: Compass },
-  { key: 'inventory', label: 'What I Have', icon: Package },
+  { key: 'inventory', label: 'Inventory', icon: Package },
   { key: 'payments', label: 'Payments', icon: CreditCard },
   { key: 'revenue', label: 'Revenue', icon: TrendingUp },
 ];
 
-const SYSTEM_ITEMS: Array<{ key: PageKey; label: string; icon: React.ComponentType<any>; badge?: string }> = [
-  { key: 'agent-network', label: 'Agent Architecture', icon: Network, badge: 'SYS 1' },
-  { key: 'iot', label: 'AI + IoT Command', icon: Cpu, badge: 'SYS 2' },
-  { key: 'digital-twin', label: 'AI + 3D Digital Twin', icon: Box, badge: 'SYS 3' },
-  { key: 'decisions', label: 'Decision Explorer', icon: BrainCircuit, badge: 'XAI' },
-  { key: 'governance', label: 'Board Governance', icon: Scale },
-  { key: 'demo-lab', label: 'Demo & Scenario Lab', icon: FlaskConical },
+const SYSTEM_ITEMS: NavItem[] = [
+  { key: 'agent-network', label: 'Agent architecture', icon: Network, badge: 'SYS 1' },
+  { key: 'agent-map', label: 'Agent map', icon: MapIcon },
+  { key: 'iot', label: 'IoT command', icon: Cpu, badge: 'SYS 2' },
+  { key: 'workflow-3d', label: 'Workflow model', icon: Boxes },
+];
+
+const OVERSIGHT_ITEMS: NavItem[] = [
+  { key: 'governance', label: 'Governance', icon: Scale },
+  { key: 'decisions', label: 'Decisions', icon: BrainCircuit },
+  { key: 'tracking', label: 'Tracking center', icon: Route },
+  { key: 'demo-lab', label: 'Scenario lab', icon: FlaskConical },
+];
+
+const GROUPS: Array<{ title: string; items: NavItem[] }> = [
+  { title: 'Company', items: COMPANY_ITEMS },
+  { title: 'Systems', items: SYSTEM_ITEMS },
+  { title: 'Oversight', items: OVERSIGHT_ITEMS },
 ];
 
 export const LeftSidebar: React.FC<LeftSidebarProps> = ({
@@ -68,14 +89,15 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           onNavigate(key);
           onCloseMobile();
         }}
-        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all ${
+        aria-current={active ? 'page' : undefined}
+        className={`w-full flex items-center justify-between min-h-9 px-2.5 rounded-[9px] text-[13px] font-medium transition-colors ${
           active
-            ? 'bg-gradient-to-r from-cyan-500/20 to-blue-600/10 text-cyan-300 border border-cyan-400/35 shadow-[0_0_16px_rgba(6,182,212,0.14)]'
-            : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900/80 border border-transparent'
+            ? 'bg-[#22180F] text-slate-100 shadow-[inset_0_0_0_1px_#4A2D1C]'
+            : 'text-slate-300 hover:text-slate-100 hover:bg-[#161A20]'
         }`}
       >
         <span className="flex items-center gap-2.5">
-          <Icon className={`w-4 h-4 ${active ? 'text-cyan-400' : 'text-slate-400'}`} />
+          <Icon className={`size-4 ${active ? 'text-cyan-500' : 'text-slate-500'}`} strokeWidth={1.75} aria-hidden="true" />
           <span>{label}</span>
         </span>
         {extraBadge}
@@ -84,66 +106,48 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   };
 
   const content = (
-    <div className="flex flex-col h-full bg-[#070b16] border-r border-slate-800/90 w-60 shrink-0 select-none">
-      <div className="flex items-center justify-between px-4 py-4 border-b border-slate-800/80">
+    <div className="flex flex-col h-full bg-[#0D0F13] border-r border-slate-800/90 w-62 shrink-0 select-none">
+      <div className="flex items-center justify-between mx-4 px-2 pt-5 pb-4 border-b border-slate-800">
         <BrandLogo size="md" showTagline />
         <button
           onClick={onCloseMobile}
-          className="lg:hidden p-1 rounded-lg text-slate-400 hover:text-white"
+          aria-label="Close navigation"
+          className="lg:hidden flex size-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
         >
-          <X className="w-4 h-4" />
+          <X className="size-4" strokeWidth={1.75} />
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
-        <div>
-          <div className="px-2 mb-2 text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500">
-            Company Management
+      <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
+        {GROUPS.map((g) => (
+          <div key={g.title}>
+            <div className="px-2.5 mb-1.5 text-[11px] font-mono uppercase tracking-[0.12em] text-slate-500">{g.title}</div>
+            <div className="space-y-0.5">
+              {g.items.map((item) => {
+                let badgeNode: React.ReactNode = item.badge ? (
+                  <span className="text-[10px] font-mono text-slate-500">{item.badge}</span>
+                ) : null;
+                if (item.key === 'governance' && pendingApprovalsCount > 0) {
+                  badgeNode = (
+                    <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-amber-400 px-1 font-mono text-[10px] font-bold text-[#1A1408]"
+                      aria-label={`${pendingApprovalsCount} waiting`}>
+                      {pendingApprovalsCount}
+                    </span>
+                  );
+                } else if (item.key === 'iot' && iotAlertActive) {
+                  badgeNode = <span className="size-2 rounded-full bg-red-400 animate-pulse" title="OT intrusion active" />;
+                }
+                return renderButton(item.key, item.label, item.icon, badgeNode);
+              })}
+            </div>
           </div>
-          <div className="space-y-1">
-            {COMPANY_ITEMS.map((item) => renderButton(item.key, item.label, item.icon))}
-          </div>
-        </div>
+        ))}
+      </nav>
 
-        <div>
-          <div className="px-2 mb-2 text-[10px] font-mono uppercase tracking-[0.16em] text-purple-400/80">
-            Autonomous Systems
-          </div>
-          <div className="space-y-1">
-            {SYSTEM_ITEMS.map((item) => {
-              let badgeNode: React.ReactNode = item.badge ? (
-                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-400">
-                  {item.badge}
-                </span>
-              ) : null;
-
-              if (item.key === 'governance' && pendingApprovalsCount > 0) {
-                badgeNode = (
-                  <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950">
-                    {pendingApprovalsCount}
-                  </span>
-                );
-              } else if ((item.key === 'iot' || item.key === 'digital-twin') && iotAlertActive) {
-                badgeNode = (
-                  <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" title="Active OT Intrusion" />
-                );
-              }
-
-              return renderButton(item.key, item.label, item.icon, badgeNode);
-            })}
-          </div>
-        </div>
-      </div>
-
-      <div className="p-3 border-t border-slate-800/80 bg-[#050811]">
-        <div className="rounded-xl border border-slate-800/90 bg-slate-900/50 p-2.5 text-[11px] text-slate-400">
-          <div className="font-semibold text-slate-200 flex items-center justify-between">
-            <span>Offline Synthetic Mode</span>
-            <span className="w-2 h-2 rounded-full bg-emerald-400" />
-          </div>
-          <p className="mt-1 text-[10px] leading-relaxed text-slate-400">
-            Agents run the company. Human board governs permissions & escalations.
-          </p>
+      <div className="mx-4 border-t border-slate-800 px-1 py-3.5">
+        <div className="flex items-center gap-2 text-xs text-slate-400">
+          <span className="size-2 rounded-full bg-emerald-400" aria-hidden="true" />
+          Offline · synthetic data
         </div>
       </div>
     </div>

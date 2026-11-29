@@ -1,0 +1,21 @@
+{
+  "name": "autoget-demo-video",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Automated Playwright screen capture & assembly suite for the 3-minute AUTOGET product demo video.",
+  "scripts": {
+    "record:scene1": "npx tsx scenes/scene1_hook.ts",
+    "record:scene2": "npx tsx scenes/scene2_landing.ts",
+    "record:scene3": "npx tsx scenes/scene3_onboarding.ts",
+    "record:scene4": "npx tsx scenes/scene4_demo.ts",
+    "record:scene5": "npx tsx scenes/scene5_simulation.ts",
+    "record:scene6": "npx tsx scenes/scene6_closing.ts",
+    "record:all": "node run_all_scenes.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.50.0",
+    "playwright": "^1.50.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3"
+  }
+}

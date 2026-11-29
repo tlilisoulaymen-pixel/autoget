@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Send, ShieldCheck } from 'lucide-react';
 import { apiFetch, fmtUsd } from '../api/client';
 import { PageReportHistoryBar } from '../components/PageReportHistoryBar';
+import { humanize } from '@/lib/utils';
+import { PageSkeleton } from '@/components/ui/kit';
 
 interface PaymentsPageProps {
   refreshTick: number;
@@ -56,20 +58,17 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
   };
 
   if (!data) {
-    return <div className="p-8 text-xs font-mono text-slate-400">Loading auditable treasury & TaxGuard ledger...</div>;
+    return <PageSkeleton label="Loading payments…" />;
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-cyan-400">
-            Simulated Treasury, TaxGuard (TAX-001) & Zero-Trust Payment Verification
-          </span>
-          <h1 className="text-xl font-extrabold text-white mt-0.5">
-            Payments, Invoices, VAT Handbook & Auditable Ledger
-          </h1>
-        </div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-[22px] font-semibold leading-tight text-white">Payments</h1>
+          </div>
+                  </div>
         <PageReportHistoryBar moduleKey="PAYMENTS" pageTitle="Payments & TaxGuard Ledger" />
       </div>
 
@@ -81,17 +80,17 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
 
       <div className="flex flex-wrap gap-2">
         {[
-          { k: 'LEDGER', label: `Transaction Ledger (${data.transactions.length})` },
-          { k: 'INVOICES', label: `Invoices & Fraud Blocks (${data.invoices.length})` },
-          { k: 'TAXGUARD', label: 'TaxGuard (TAX-001) & Statements' },
-          { k: 'FRAUD_TEST', label: 'Live Invoice Verification Sandbox' },
+          { k: 'LEDGER', label: `Ledger · ${data.transactions.length}` },
+          { k: 'INVOICES', label: `Invoices · ${data.invoices.length}` },
+          { k: 'TAXGUARD', label: 'Tax & statements' },
+          { k: 'FRAUD_TEST', label: 'Test a payment' },
         ].map((t) => (
           <button
             key={t.k}
             onClick={() => setTab(t.k as any)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
+            className={`inline-flex h-9 items-center rounded-[10px] px-3.5 text-[13px] font-semibold border transition-colors ${
               tab === t.k
-                ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40'
+                ? 'bg-[#22180F] text-slate-100 border-[#4A2D1C]'
                 : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
             }`}
           >
@@ -122,9 +121,9 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
                     <div className="text-[10px] text-slate-500">Day {tx.sim_day}</div>
                   </td>
                   <td className="p-3">
-                    <div className="font-semibold text-white">{tx.tx_type}</div>
+                    <div className="font-semibold text-white">{humanize(tx.tx_type)}</div>
                     <div className="text-[11px] text-slate-400">
-                      {tx.partner_name || tx.category} — {tx.description}
+                      {tx.partner_name || humanize(tx.category)} · {tx.description}
                     </div>
                   </td>
                   <td className="p-3 font-mono text-slate-200">{fmtUsd(tx.amount_usd)}</td>
@@ -188,7 +187,7 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
                   {inv.status}
                 </span>
               </div>
-              <div className="text-sm font-bold text-white mt-1.5">{inv.partner_name}</div>
+              <div className="text-sm font-semibold text-white mt-1.5">{inv.partner_name}</div>
               <div className="text-xs font-mono text-slate-300 mt-1">
                 Subtotal {fmtUsd(inv.subtotal_usd)} + VAT ({inv.vat_rate_pct}%) {fmtUsd(inv.vat_amount_usd)} ={' '}
                 <strong className="text-white">{fmtUsd(inv.total_usd)}</strong>
@@ -209,7 +208,7 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
               {canManage && inv.status === 'ISSUED' && (
                 <button
                   onClick={() => settle(inv.id)}
-                  className="mt-3 px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-xs font-semibold text-cyan-200"
+                  className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[10px] mt-3 px-3 bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-xs font-semibold text-cyan-200 gap-1.5 transition-colors"
                 >
                   {inv.direction === 'RECEIVABLE' ? 'Record Incoming Wire Settlement' : 'Verify & Settle Payable'}
                 </button>
@@ -223,8 +222,8 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="autoget-card rounded-2xl p-5">
-              <h3 className="text-sm font-bold text-white mb-3">
-                Simulated Income Statement & Balance Sheet (FINANCE-001)
+              <h3 className="text-sm font-semibold text-white mb-3">
+                Income statement & balance sheet
               </h3>
               <div className="grid grid-cols-2 gap-2.5 text-xs font-mono">
                 <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
@@ -254,7 +253,7 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
 
             <div className="autoget-card rounded-2xl p-5">
               <h3 className="text-sm font-bold text-teal-300 flex items-center gap-2 mb-3">
-                <ShieldCheck className="w-4 h-4" /> Official Simulation Tax Handbook (TAX-001)
+                <ShieldCheck className="w-4 h-4" /> Tax rules
               </h3>
               <div className="space-y-2 text-xs">
                 {Object.entries(data.tax_handbook || {}).map(([cat, meta]: [string, any]) => (
@@ -271,7 +270,7 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
           </div>
 
           <div className="autoget-card rounded-2xl p-5">
-            <h3 className="text-sm font-bold text-white mb-2.5">
+            <h3 className="text-sm font-semibold text-white mb-2.5">
               TaxGuard Compliance Audit Log ({(data.tax_records || []).length})
             </h3>
             <div className="space-y-2">
@@ -281,7 +280,7 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
                     <span className="font-mono text-teal-300 font-bold mr-2">
                       {tr.record_code} • {tr.handbook_rule_ref}
                     </span>
-                    <span className="text-white font-medium">{tr.tax_category}</span>
+                    <span className="text-white font-medium">{humanize(tr.tax_category)}</span>
                     <span className="font-mono text-slate-400 ml-2">
                       Expected {tr.expected_vat_rate_pct}% (${tr.expected_vat_usd}) vs Reported {tr.applied_vat_rate_pct}% (${tr.reported_vat_usd})
                     </span>
@@ -305,11 +304,11 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
       {tab === 'FRAUD_TEST' && (
         <div className="autoget-card rounded-2xl p-6 max-w-2xl space-y-4">
           <div>
-            <h3 className="text-sm font-bold text-white">
-              Test FINANCE-001 & SECURITY-001 Payment Verification Live
+            <h3 className="text-sm font-semibold text-white">
+              Test payment checks
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              Submit a supplier payable with a mismatched IBAN, a duplicate invoice number (e.g., SUP-2026-881), or an amount above $12,000 to verify real governance enforcement.
+              Try a wrong IBAN, a duplicate invoice number (e.g. SUP-2026-881) or an amount over $12,000 and watch it get stopped.
             </p>
           </div>
           <form onSubmit={runPayableTest} className="space-y-3 text-xs">
@@ -359,9 +358,9 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
             <button
               type="submit"
               disabled={!canManage}
-              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-bold text-xs flex items-center gap-2"
+              className="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center gap-2"
             >
-              <Send className="w-3.5 h-3.5" /> Submit Invoice Through Governance Rail
+              <Send className="w-3.5 h-3.5" /> Submit invoice
             </button>
           </form>
         </div>

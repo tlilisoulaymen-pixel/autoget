@@ -71,7 +71,7 @@ export const AgentProfileModal: React.FC<AgentProfileModalProps> = ({ agentId, o
                 <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
                   {ag?.id || agentId}
                 </span>
-                <h2 className="text-lg font-bold text-white">{ag?.name || 'Loading Specialist...'}</h2>
+                <h2 className="text-lg font-semibold text-white">{ag?.name ? ag.name.replace(/^AUTOGET\s+/i, '') : 'Loading…'}</h2>
                 {ag && (
                   <span className="flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
@@ -88,13 +88,13 @@ export const AgentProfileModal: React.FC<AgentProfileModalProps> = ({ agentId, o
         </div>
 
         {/* 15-Section Navigation Tabs */}
-        <div className="flex flex-wrap gap-1.5 px-6 py-2.5 bg-[#070b16] border-b border-slate-800 text-xs font-medium">
+        <div className="flex flex-wrap gap-1.5 px-6 py-2.5 bg-[#0D0F13] border-b border-slate-800 text-xs font-medium">
           {[
-            { k: 'OVERVIEW', label: '1–3 & 13. Overview, Mission, Tasks & KPIs' },
-            { k: 'TOOLS_MATRIX', label: '4–5. Dedicated Tools & Permission Matrix' },
-            { k: 'MESSAGES_TASKS', label: '6–8. Timeline, Messages In & Out' },
-            { k: 'DECISIONS', label: '9–10. Decisions & "Why did you do this?"' },
-            { k: 'COSTS_SECURITY', label: '11–12 & 14–15. Tokens, Budget, Errors & Security' },
+            { k: 'OVERVIEW', label: 'Overview' },
+            { k: 'TOOLS_MATRIX', label: 'Tools & permissions' },
+            { k: 'MESSAGES_TASKS', label: 'Activity & messages' },
+            { k: 'DECISIONS', label: 'Decisions' },
+            { k: 'COSTS_SECURITY', label: 'Usage & security' },
           ].map((t) => (
             <button
               key={t.k}
@@ -111,14 +111,14 @@ export const AgentProfileModal: React.FC<AgentProfileModalProps> = ({ agentId, o
         </div>
 
         {loading || !data || !ag ? (
-          <div className="p-12 text-center text-xs font-mono text-slate-400">Loading 15-section agent audit profile...</div>
+          <div className="p-12 text-center text-xs font-mono text-slate-400">Loading profile…</div>
         ) : (
           <div className="flex-1 overflow-y-auto p-6 space-y-5">
             {tab === 'OVERVIEW' && (
               <>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-                    <div className="text-[10px] font-mono uppercase text-purple-300 mb-1">1 & 2. Overview & Mission</div>
+                    <div className="text-[10px] font-mono uppercase text-purple-300 mb-1">Mission</div>
                     <p className="text-xs text-slate-200 leading-relaxed">{ag.mission}</p>
                     {ag.niche_domain && (
                       <div className="mt-2 inline-block px-2 py-0.5 rounded bg-purple-500/20 border border-purple-400/30 text-[10px] font-mono text-purple-200">
@@ -127,7 +127,7 @@ export const AgentProfileModal: React.FC<AgentProfileModalProps> = ({ agentId, o
                     )}
                   </div>
                   <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-                    <div className="text-[10px] font-mono uppercase text-cyan-300 mb-1">13. Agent Performance KPIs</div>
+                    <div className="text-[10px] font-mono uppercase text-cyan-300 mb-1">Performance</div>
                     <div className="grid grid-cols-2 gap-2 mt-2 text-xs font-mono">
                       {Object.entries(ag.kpis || {}).map(([k, v]) => (
                         <div key={k} className="p-2 rounded-lg bg-slate-950 border border-slate-800">
@@ -161,7 +161,7 @@ export const AgentProfileModal: React.FC<AgentProfileModalProps> = ({ agentId, o
                   </div>
                   <div className="rounded-xl border border-red-500/25 bg-red-500/5 p-4">
                     <div className="font-semibold text-red-300 mb-2 flex items-center gap-1.5">
-                      <Lock className="w-3.5 h-3.5" /> Hard Governance Restrictions
+                      <Lock className="w-3.5 h-3.5" /> Never allowed
                     </div>
                     <ul className="space-y-1.5 text-slate-300">
                       {ag.restrictions.map((r, i) => (
@@ -173,7 +173,7 @@ export const AgentProfileModal: React.FC<AgentProfileModalProps> = ({ agentId, o
 
                 {/* 3. Current Tasks */}
                 <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
-                  <div className="text-xs font-bold text-white mb-2">3. Current Live & Delegated Tasks</div>
+                  <div className="text-sm font-semibold text-white mb-2">Current tasks</div>
                   <div className="p-2.5 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-xs text-cyan-200 mb-2 font-mono">
                     Active Focus: {ag.current_task}
                   </div>
@@ -198,7 +198,7 @@ export const AgentProfileModal: React.FC<AgentProfileModalProps> = ({ agentId, o
             {tab === 'TOOLS_MATRIX' && (
               <>
                 <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
-                  <div className="text-xs font-bold text-white flex items-center gap-1.5 mb-2.5">
+                  <div className="text-sm font-semibold text-white flex items-center gap-1.5 mb-2.5">
                     <Wrench className="w-4 h-4 text-cyan-400" /> 4. Dedicated Permission-Checked Tools ({ag.tools.length})
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -211,7 +211,7 @@ export const AgentProfileModal: React.FC<AgentProfileModalProps> = ({ agentId, o
                 </div>
 
                 <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4 overflow-x-auto">
-                  <div className="text-xs font-bold text-white mb-2.5">
+                  <div className="text-sm font-semibold text-white mb-2.5">
                     5. Configurable Company Permission Matrix ({ag.id} Highlighted)
                   </div>
                   <table className="w-full text-left text-[11px] font-mono border-collapse">
@@ -251,7 +251,7 @@ export const AgentProfileModal: React.FC<AgentProfileModalProps> = ({ agentId, o
               <div className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
-                    <div className="text-xs font-bold text-white mb-2">7. Messages Received ({data.messages_received?.length || 0})</div>
+                    <div className="text-sm font-semibold text-white mb-2">7. Messages Received ({data.messages_received?.length || 0})</div>
                     <div className="space-y-2 max-h-56 overflow-y-auto">
                       {(data.messages_received || []).map((m: any) => (
                         <div key={m.id} className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs">
@@ -267,7 +267,7 @@ export const AgentProfileModal: React.FC<AgentProfileModalProps> = ({ agentId, o
                   </div>
 
                   <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
-                    <div className="text-xs font-bold text-white mb-2">8. Messages Sent ({data.messages_sent?.length || 0})</div>
+                    <div className="text-sm font-semibold text-white mb-2">8. Messages Sent ({data.messages_sent?.length || 0})</div>
                     <div className="space-y-2 max-h-56 overflow-y-auto">
                       {(data.messages_sent || []).map((m: any) => (
                         <div key={m.id} className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs">
@@ -284,7 +284,7 @@ export const AgentProfileModal: React.FC<AgentProfileModalProps> = ({ agentId, o
                 </div>
 
                 <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
-                  <div className="text-xs font-bold text-white mb-2">6. Chronological Action Audit Timeline</div>
+                  <div className="text-sm font-semibold text-white mb-2">Recent actions</div>
                   <div className="space-y-1.5 max-h-56 overflow-y-auto">
                     {(data.activity_timeline || []).map((act: any) => (
                       <div key={act.id} className="p-2 rounded-lg bg-slate-950 border border-slate-800 text-xs flex flex-wrap justify-between gap-2">
@@ -305,7 +305,7 @@ export const AgentProfileModal: React.FC<AgentProfileModalProps> = ({ agentId, o
               <div className="space-y-4">
                 <div className="grid grid-cols-3 gap-3 text-xs font-mono">
                   <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
-                    <span className="text-slate-400 block">10. Successful / Mediated</span>
+                    <span className="text-slate-400 block">Successful or mediated</span>
                     <span className="text-lg font-bold text-emerald-300">
                       {data.success_failure_summary?.success_count ?? 0}
                     </span>
@@ -356,7 +356,7 @@ export const AgentProfileModal: React.FC<AgentProfileModalProps> = ({ agentId, o
                         </span>
                         <button
                           onClick={() => askWhy(d.id)}
-                          className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/40 text-purple-200 font-semibold text-[11px]"
+                          className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[10px] gap-1 px-2.5 bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/40 text-purple-200 font-semibold text-[11px] transition-colors"
                         >
                           <HelpCircle className="w-3.5 h-3.5" /> Why did you do this?
                         </button>
@@ -373,10 +373,10 @@ export const AgentProfileModal: React.FC<AgentProfileModalProps> = ({ agentId, o
               <div className="space-y-4 text-xs">
                 <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
                   <div className="font-bold text-white mb-2 flex items-center gap-1.5">
-                    <Cpu className="w-4 h-4 text-cyan-400" /> 11 & 12. Token Metering & Per-Agent Cost Budget Control
+                    <Cpu className="w-4 h-4 text-cyan-400" /> Tokens and cost
                   </div>
                   <div className="text-[11px] font-mono text-slate-400 mb-3">
-                    Engine: <span className="text-cyan-300">{ag.model_name || 'Deterministic-SimEngine-v2 (Offline)'}</span> (Simulated operating cost labeled separately)
+                    Engine: <span className="text-cyan-300">{ag.model_name || 'Deterministic-SimEngine-v2 (Offline)'}</span> (operating cost shown separately)
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 font-mono">
                     <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
@@ -407,9 +407,9 @@ export const AgentProfileModal: React.FC<AgentProfileModalProps> = ({ agentId, o
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
-                    <div className="font-bold text-white mb-2">14. Error & Blocked Call Logs</div>
+                    <div className="font-bold text-white mb-2">Errors and blocked calls</div>
                     {(data.detected_errors || []).length === 0 ? (
-                      <p className="text-emerald-400">Zero unhandled errors or unauthorized bypasses.</p>
+                      <p className="text-emerald-400">No errors or bypasses.</p>
                     ) : (
                       <div className="space-y-1.5">
                         {data.detected_errors.map((e: any) => (
@@ -423,7 +423,7 @@ export const AgentProfileModal: React.FC<AgentProfileModalProps> = ({ agentId, o
                   </div>
 
                   <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
-                    <div className="font-bold text-white mb-2">15. Security Incidents Monitored</div>
+                    <div className="font-bold text-white mb-2">Security incidents</div>
                     <div className="space-y-1.5">
                       {(data.security_events || []).map((inc: any) => (
                         <div key={inc.id} className="p-2 rounded bg-slate-950 border border-slate-800">

@@ -1,0 +1,37 @@
+{
+  "scene": "scene5_simulation",
+  "marks": [
+    {
+      "sec": 6.63,
+      "label": "Switched to SIMULATION mode"
+    },
+    {
+      "sec": 15.61,
+      "label": "SPEED_RAMP_END: Forecast curve & Sim Day updated"
+    },
+    {
+      "sec": 17.03,
+      "label": "Scenario Lab loaded (7 deterministic workflows)"
+    },
+    {
+      "sec": 17.31,
+      "label": "WOW: SCENARIO_A Customer-to-Revenue 16-step trace rendered"
+    },
+    {
+      "sec": 20.39,
+      "label": "WOW: SCENARIO_C Supplier IBAN Fraud — $8,900 payment frozen"
+    },
+    {
+      "sec": 23.31,
+      "label": "SPEED_RAMP_START: Triggering 17-test Attack & Tax Suite"
+    },
+    {
+      "sec": 23.48,
+      "label": "SPEED_RAMP_END: 17-test matrix complete"
+    },
+    {
+      "sec": 25.87,
+      "label": "WOW: Section 13 Ablation Study (1 vs 8 agents, governance on/off)"
+    }
+  ]
+}

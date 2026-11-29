@@ -1,57 +1,284 @@
 @import "tailwindcss";
 
+/* ------------------------------------------------------------------ */
+/* AUTOGET · orange & black. The Tailwind palette is remapped here so  */
+/* every page keeps its classes and picks up the brand:                 */
+/*   slate  → warm near-black neutrals    cyan / sky → agent orange     */
+/*   purple → gate gold (AI forecasts)    amber → governance amber      */
+/*   blue   → ledger blue                 emerald → pass · red → block  */
+/* ------------------------------------------------------------------ */
+@theme {
+  --color-slate-50: #F3F1EA;
+  --color-slate-100: #E8EAED;
+  --color-slate-200: #D5D9DE;
+  --color-slate-300: #C3C9D0;
+  --color-slate-400: #9AA3AD;
+  --color-slate-500: #6F7780;
+  --color-slate-600: #4A515B;
+  --color-slate-700: #2E343D;
+  --color-slate-800: #232830;
+  --color-slate-900: #12151A;
+  --color-slate-950: #0B0D10;
+  --color-cyan-50: #FFF3EC;
+  --color-cyan-100: #FFE2D3;
+  --color-cyan-200: #FFC3A6;
+  --color-cyan-300: #FFA27F;
+  --color-cyan-400: #FF8A5B;
+  --color-cyan-500: #FF7A45;
+  --color-cyan-600: #E9622D;
+  --color-cyan-700: #C2491C;
+  --color-cyan-800: #8F3615;
+  --color-cyan-900: #5C2410;
+  --color-cyan-950: #2E1308;
+  --color-sky-50: #FFF3EC;
+  --color-sky-100: #FFE2D3;
+  --color-sky-200: #FFC3A6;
+  --color-sky-300: #FFA27F;
+  --color-sky-400: #FF8A5B;
+  --color-sky-500: #FF7A45;
+  --color-sky-600: #E9622D;
+  --color-sky-700: #C2491C;
+  --color-sky-800: #8F3615;
+  --color-sky-900: #5C2410;
+  --color-sky-950: #2E1308;
+  --color-purple-50: #FFFBE6;
+  --color-purple-100: #FFF3BF;
+  --color-purple-200: #FFE780;
+  --color-purple-300: #FFDB4D;
+  --color-purple-400: #FFCF26;
+  --color-purple-500: #FFC700;
+  --color-purple-600: #E0AE00;
+  --color-purple-700: #B38A00;
+  --color-purple-800: #7A5E00;
+  --color-purple-900: #4D3B00;
+  --color-purple-950: #261D00;
+  --color-violet-50: #FFFBE6;
+  --color-violet-100: #FFF3BF;
+  --color-violet-200: #FFE780;
+  --color-violet-300: #FFDB4D;
+  --color-violet-400: #FFCF26;
+  --color-violet-500: #FFC700;
+  --color-violet-600: #E0AE00;
+  --color-violet-700: #B38A00;
+  --color-violet-800: #7A5E00;
+  --color-violet-900: #4D3B00;
+  --color-violet-950: #261D00;
+  --color-indigo-50: #FFFBE6;
+  --color-indigo-100: #FFF3BF;
+  --color-indigo-200: #FFE780;
+  --color-indigo-300: #FFDB4D;
+  --color-indigo-400: #FFCF26;
+  --color-indigo-500: #FFC700;
+  --color-indigo-600: #E0AE00;
+  --color-indigo-700: #B38A00;
+  --color-indigo-800: #7A5E00;
+  --color-indigo-900: #4D3B00;
+  --color-indigo-950: #261D00;
+  --color-amber-50: #FDF6E3;
+  --color-amber-100: #FBEBC2;
+  --color-amber-200: #F8DD97;
+  --color-amber-300: #F5CF6F;
+  --color-amber-400: #F2C14E;
+  --color-amber-500: #E5AD2E;
+  --color-amber-600: #C9962E;
+  --color-amber-700: #9C7322;
+  --color-amber-800: #6E5118;
+  --color-amber-900: #45330F;
+  --color-amber-950: #231A08;
+  --color-blue-50: #EEF4FF;
+  --color-blue-100: #DCE8FF;
+  --color-blue-200: #BCD4FF;
+  --color-blue-300: #96BDFF;
+  --color-blue-400: #6EA8FF;
+  --color-blue-500: #4F8EF0;
+  --color-blue-600: #3A73D1;
+  --color-blue-700: #2D5AA6;
+  --color-blue-800: #213F73;
+  --color-blue-900: #152845;
+  --color-blue-950: #0B1523;
+  --color-emerald-50: #EAF8F1;
+  --color-emerald-100: #CDEFDE;
+  --color-emerald-200: #A3E2C4;
+  --color-emerald-300: #74D3A6;
+  --color-emerald-400: #4CC38A;
+  --color-emerald-500: #34A873;
+  --color-emerald-600: #278A5E;
+  --color-emerald-700: #1F6B49;
+  --color-emerald-800: #174D35;
+  --color-emerald-900: #0F3122;
+  --color-emerald-950: #081911;
+  --color-green-50: #EAF8F1;
+  --color-green-100: #CDEFDE;
+  --color-green-200: #A3E2C4;
+  --color-green-300: #74D3A6;
+  --color-green-400: #4CC38A;
+  --color-green-500: #34A873;
+  --color-green-600: #278A5E;
+  --color-green-700: #1F6B49;
+  --color-green-800: #174D35;
+  --color-green-900: #0F3122;
+  --color-green-950: #081911;
+  --color-teal-50: #EAF8F1;
+  --color-teal-100: #CDEFDE;
+  --color-teal-200: #A3E2C4;
+  --color-teal-300: #74D3A6;
+  --color-teal-400: #4CC38A;
+  --color-teal-500: #34A873;
+  --color-teal-600: #278A5E;
+  --color-teal-700: #1F6B49;
+  --color-teal-800: #174D35;
+  --color-teal-900: #0F3122;
+  --color-teal-950: #081911;
+  --color-red-50: #FFEEF2;
+  --color-red-100: #FFD9E1;
+  --color-red-200: #FFB3C3;
+  --color-red-300: #FF8FA6;
+  --color-red-400: #FF6B8B;
+  --color-red-500: #F04C70;
+  --color-red-600: #D13358;
+  --color-red-700: #A82745;
+  --color-red-800: #741B30;
+  --color-red-900: #47101D;
+  --color-red-950: #24080F;
+  --color-rose-50: #FFEEF2;
+  --color-rose-100: #FFD9E1;
+  --color-rose-200: #FFB3C3;
+  --color-rose-300: #FF8FA6;
+  --color-rose-400: #FF6B8B;
+  --color-rose-500: #F04C70;
+  --color-rose-600: #D13358;
+  --color-rose-700: #A82745;
+  --color-rose-800: #741B30;
+  --color-rose-900: #47101D;
+  --color-rose-950: #24080F;
+  --font-sans: "Science Gothic", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Science Gothic", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Landing headlines (the old Sentient slot) now use Science Gothic too. */
+  --font-sentient: "Science Gothic", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Science Gothic (Google Fonts, variable weight 100–900). Use .science-gothic-<weight>
+   where a fixed weight is needed outside Tailwind, e.g. .science-gothic-200. */
+.science-gothic-100, .science-gothic-200, .science-gothic-300, .science-gothic-400, .science-gothic-500,
+.science-gothic-600, .science-gothic-700, .science-gothic-800, .science-gothic-900 {
+  font-family: "Science Gothic", sans-serif;
+  font-optical-sizing: auto;
+  font-style: normal;
+  font-variation-settings: "slnt" 0, "wdth" 100, "CTRS" 0;
+}
+.science-gothic-100 { font-weight: 100; }
+.science-gothic-200 { font-weight: 200; }
+.science-gothic-300 { font-weight: 300; }
+.science-gothic-400 { font-weight: 400; }
+.science-gothic-500 { font-weight: 500; }
+.science-gothic-600 { font-weight: 600; }
+.science-gothic-700 { font-weight: 700; }
+.science-gothic-800 { font-weight: 800; }
+.science-gothic-900 { font-weight: 900; }
+
 @layer base {
-  :root {
-    color-scheme: dark;
-  }
-
+  :root { color-scheme: dark; }
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: #060913;
-    color: #f1f5f9;
+    font-family: var(--font-sans);
+    font-optical-sizing: auto;
+    font-variation-settings: "slnt" 0, "wdth" 100, "CTRS" 0;
+    background-color: #0B0D10;
+    color: #E8EAED;
     overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
   }
-
-  code, pre, .font-mono {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  }
+  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.01em; }
+  code, pre, .font-mono { font-family: var(--font-mono); }
+  ::selection { background: #FF7A45; color: #141414; }
+  :focus-visible { outline: 2px solid #FF7A45; outline-offset: 2px; }
 }
 
-/* Enterprise sleek scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #070b16;
-}
-::-webkit-scrollbar-thumb {
-  background: #1e293b;
-  border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #334155;
-}
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #0D0F13; }
+::-webkit-scrollbar-thumb { background: #2E343D; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #4A515B; }
 
+/* Panels: flat dark cards with a hairline, orange on hover (the older AUTOGET look). */
 .autoget-card {
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.88) 0%, rgba(10, 15, 29, 0.94) 100%);
-  border: 1px solid rgba(56, 189, 248, 0.13);
-  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.7);
+  background: #12151A;
+  border: 1px solid #232830;
+  box-shadow: 0 10px 30px -14px rgba(0, 0, 0, 0.8);
 }
+.autoget-card-hover { transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease; }
+.autoget-card-hover:hover { border-color: #4A2D1C; box-shadow: 0 12px 32px -12px rgba(255, 122, 69, 0.16); }
 
-.autoget-card-hover {
-  transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
-}
-.autoget-card-hover:hover {
-  border-color: rgba(56, 189, 248, 0.34);
-  box-shadow: 0 12px 32px -10px rgba(6, 182, 212, 0.14);
-}
-
+/* Dot grid, like the Agent Map stage. */
 .autoget-grid-bg {
+  background-color: #0B0D10;
   background-image:
-    radial-gradient(circle at 15% 0%, rgba(6, 182, 212, 0.09), transparent 35%),
-    radial-gradient(circle at 85% 10%, rgba(139, 92, 246, 0.08), transparent 35%),
-    linear-gradient(to right, rgba(30, 41, 59, 0.22) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(30, 41, 59, 0.22) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    radial-gradient(circle at 12% 0%, rgba(255, 122, 69, 0.07), transparent 38%),
+    radial-gradient(#1C2128 1px, transparent 1px);
+  background-size: 100% 100%, 20px 20px;
 }
+
+/* ------------------------------------------------------------------ */
+/* Landing page + new pages (Agent Map, Tracking Center, 3D Workflow)   */
+/* Brand tokens match BrandLogo: orange → amber → gold on near-black.   */
+/* ------------------------------------------------------------------ */
+@theme {
+  --color-brand-bg: #0B0D10;
+  --color-brand-panel: #12151A;
+  --color-brand-cyan: #FF7A45;
+  --color-brand-blue: #6EA8FF;
+  --color-brand-purple: #FFC700;
+  --color-brand-gate: #F2C14E;
+  --animate-spotlight: spotlight 2s ease 0.75s 1 forwards;
+}
+
+@keyframes spotlight {
+  0% { opacity: 0; transform: translate(-72%, -62%) scale(0.5); }
+  100% { opacity: 1; transform: translate(-50%, -40%) scale(1); }
+}
+
+@utility container-x {
+  width: 100%;
+  margin-inline: auto;
+  max-width: 1440px;
+  padding-inline: 1rem;
+  @media (width >= 768px) { padding-inline: 2rem; }
+  @media (width >= 1280px) { padding-inline: 3rem; }
+}
+
+.brand-gradient-text {
+  background-image: linear-gradient(90deg, #FF7A45, #F2C14E 55%, #FFC700);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Spline fallback spinner (components/ui/splite.tsx) */
+.loader {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid #232830;
+  border-top-color: #FF7A45;
+  animation: loader-spin 0.9s linear infinite;
+}
+@keyframes loader-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-spotlight { animation: none; opacity: 1; transform: translate(-50%, -40%); }
+}
+
+/* Tracking Center motion */
+.ag-travel { position: absolute; left: 0; top: 0; border-radius: 9999px; offset-rotate: 0deg; pointer-events: none; }
+@keyframes ag-travel { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+.ag-pulse { animation: ag-pulse 1.4s ease-in-out infinite; }
+@keyframes ag-pulse { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+.ag-tick { animation: ag-tick .25s ease-out; }
+@keyframes ag-tick { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ag-travel, .ag-pulse, .ag-tick { animation: none !important; } }
+
+/* One stroke weight for every Lucide icon, so buttons and labels read as one set. */
+svg.lucide { stroke-width: 1.75; flex-shrink: 0; }
+button svg.lucide, a svg.lucide { pointer-events: none; }
+/* SVG labels default to a serif face; keep them in the UI font. */
+svg text { font-family: var(--font-sans); }

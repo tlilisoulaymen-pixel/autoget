@@ -3,6 +3,7 @@ import { CheckCircle2, Lock, Scale, Sliders, XCircle } from 'lucide-react';
 import { apiFetch, fmtUsd } from '../api/client';
 import { ApprovalRequest } from '../types';
 import { PageReportHistoryBar } from '../components/PageReportHistoryBar';
+import { humanize } from '@/lib/utils';
 
 interface GovernancePageProps {
   refreshTick: number;
@@ -74,15 +75,12 @@ export const GovernancePage: React.FC<GovernancePageProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-cyan-400">
-            Human-in-the-Loop Board Charter, Permission Matrix & Policy Engine
-          </span>
-          <h1 className="text-xl font-extrabold text-white mt-0.5">
-            Board Governance, Escalations & 8-Agent Authority Matrix
-          </h1>
-        </div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-[22px] font-semibold leading-tight text-white">Governance</h1>
+          </div>
+                  </div>
         <PageReportHistoryBar moduleKey="GOVERNANCE" pageTitle="Board Governance" />
       </div>
 
@@ -95,12 +93,12 @@ export const GovernancePage: React.FC<GovernancePageProps> = ({
       {/* 5 Escalations / Month Rule Gauge */}
       <div className="autoget-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-2xl">
-          <div className="flex items-center gap-2 text-xs font-bold text-white">
+          <div className="flex items-center gap-2 text-sm font-semibold text-white">
             <Scale className="w-4 h-4 text-cyan-400" />
-            <span>Monthly Human Board Escalation Budget ({budget.used} / {budget.limit} Used)</span>
+            <span>Escalations this month: {budget.used} of {budget.limit}</span>
           </div>
           <p className="text-xs text-slate-400 mt-1">
-            Humans may only approve/deny escalations or amend written policies (never execute operational work directly), budgeted at 5 escalations per simulated month.
+            You approve or reject escalations and edit policies. You never run operations yourself.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -123,7 +121,7 @@ export const GovernancePage: React.FC<GovernancePageProps> = ({
 
       {/* Approval Queue */}
       <div className="space-y-3">
-        <h2 className="text-sm font-bold text-white">Owner Approval Queue & Signed Decision Record</h2>
+        <h2 className="text-sm font-semibold text-white">Waiting for you</h2>
         {approvals.map((ap) => (
           <div
             key={ap.id}
@@ -189,13 +187,13 @@ export const GovernancePage: React.FC<GovernancePageProps> = ({
                 />
                 <button
                   onClick={() => handleDecision(ap.id, 'APPROVED')}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs"
+                  className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[10px] gap-1.5 px-4 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold transition-colors"
                 >
                   <CheckCircle2 className="w-4 h-4" /> Approve
                 </button>
                 <button
                   onClick={() => handleDecision(ap.id, 'REJECTED')}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-red-200 font-bold text-xs"
+                  className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[10px] gap-1.5 px-4 bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-red-200 text-xs font-semibold transition-colors"
                 >
                   <XCircle className="w-4 h-4" /> Reject
                 </button>
@@ -207,9 +205,9 @@ export const GovernancePage: React.FC<GovernancePageProps> = ({
 
       {/* Section 11: 8-Agent Role & Action Permission Matrix */}
       <div className="autoget-card rounded-2xl p-5 overflow-x-auto space-y-3">
-        <div className="flex items-center gap-2 text-sm font-bold text-white">
+        <div className="flex items-center gap-2 text-sm font-semibold text-white">
           <Lock className="w-4 h-4 text-cyan-400" />
-          <span>8-Agent Role-Based & Tool-Based Permission Matrix (Database Enforced)</span>
+          <span>Permission matrix</span>
         </div>
         <table className="w-full text-left text-xs font-mono border-collapse">
           <thead>
@@ -258,11 +256,11 @@ export const GovernancePage: React.FC<GovernancePageProps> = ({
       {/* Written Policy Handbook Editor */}
       <div className="autoget-card rounded-2xl p-5 space-y-4">
         <div>
-          <h2 className="text-sm font-bold text-white flex items-center gap-2">
-            <Sliders className="w-4 h-4 text-purple-400" /> Written Company Policy Handbook (Live Editable by Owner)
+          <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+            <Sliders className="w-4 h-4 text-purple-400" /> Policies
           </h2>
           <p className="text-xs text-slate-400">
-            All 8 agents query these database policy values dynamically on every ToolGateway invocation.
+            Agents read these values on every tool call.
           </p>
         </div>
 
@@ -274,9 +272,9 @@ export const GovernancePage: React.FC<GovernancePageProps> = ({
               <div key={pol.policy_key} className="p-4 rounded-xl bg-slate-900/70 border border-slate-800 space-y-2">
                 <div className="flex items-center justify-between text-[10px] font-mono">
                   <span className="text-cyan-300">{pol.policy_key}</span>
-                  <span className="text-slate-400">{pol.category}</span>
+                  <span className="text-slate-400">{humanize(pol.category)}</span>
                 </div>
-                <div className="text-xs font-bold text-white">{pol.title}</div>
+                <div className="text-sm font-semibold text-white">{pol.title}</div>
                 <p className="text-[11px] text-slate-400">{pol.description}</p>
 
                 <div className="flex items-center justify-between gap-2 pt-2">
@@ -307,7 +305,7 @@ export const GovernancePage: React.FC<GovernancePageProps> = ({
                   {canManage && (
                     <button
                       onClick={() => savePolicy(pol.policy_key)}
-                      className="px-3 py-1.5 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/40 text-xs font-semibold text-purple-200"
+                      className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[10px] px-3 bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/40 text-xs font-semibold text-purple-200 gap-1.5 transition-colors"
                     >
                       Save Policy
                     </button>

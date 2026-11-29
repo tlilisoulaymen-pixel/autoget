@@ -1,0 +1,45 @@
+{
+  "scene": "scene3_onboarding",
+  "marks": [
+    {
+      "sec": 5.29,
+      "label": "Login screen visible"
+    },
+    {
+      "sec": 10.58,
+      "label": "Onboarding Wizard Step 1/5 opened"
+    },
+    {
+      "sec": 15.9,
+      "label": "Onboarding Step 2/5: Tunisian CIN Biometric KYC"
+    },
+    {
+      "sec": 20.4,
+      "label": "KYC live biometric frame pause complete"
+    },
+    {
+      "sec": 21.2,
+      "label": "Onboarding Step 3/5: Business Setup"
+    },
+    {
+      "sec": 25.7,
+      "label": "Onboarding Step 4/5: Team & Revenue Target"
+    },
+    {
+      "sec": 27.62,
+      "label": "WOW: Revenue slider set to $250,000"
+    },
+    {
+      "sec": 28.41,
+      "label": "Onboarding Step 5/5: Channels & Goals"
+    },
+    {
+      "sec": 32.41,
+      "label": "Link Business Drawer opened"
+    },
+    {
+      "sec": 32.52,
+      "label": "WOW: Clicked Run Live Trigger — routing ORD through 8 agents"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "scene": "scene2_landing",
+  "marks": [
+    {
+      "sec": 2.12,
+      "label": "Hero loaded — 3D Spline robot right column"
+    },
+    {
+      "sec": 4.77,
+      "label": "WOW: CTA hover intensifies 3D spotlight glow"
+    },
+    {
+      "sec": 7.92,
+      "label": "Section #how in frame"
+    },
+    {
+      "sec": 12.09,
+      "label": "Section #agents roster visible"
+    },
+    {
+      "sec": 15.88,
+      "label": "WOW: Section #trust stats & 8 ERP/commerce connectors"
+    },
+    {
+      "sec": 21.44,
+      "label": "Clicked CTA -> Login screen opened"
+    }
+  ]
+}

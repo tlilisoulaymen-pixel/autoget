@@ -5,48 +5,35 @@ interface BrandLogoProps {
   showTagline?: boolean;
 }
 
+/**
+ * The AUTOGET mark: the orange agent (dot) proposes, the amber gate (two bars)
+ * decides, and the cream ledger lines record it.
+ */
+export const BrandMark: React.FC<{ size?: number }> = ({ size = 28 }) => (
+  <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+    <circle cx="15" cy="32" r="10" fill="#FF7A45" />
+    <rect x="30" y="17" width="3.5" height="30" rx="1.75" fill="#F2C14E" />
+    <rect x="37" y="17" width="3.5" height="30" rx="1.75" fill="#F2C14E" />
+    <rect x="45" y="21" width="13" height="3.5" rx="1.75" fill="#F3F1EA" />
+    <rect x="45" y="30.25" width="13" height="3.5" rx="1.75" fill="#F3F1EA" />
+    <rect x="45" y="39.5" width="9" height="3.5" rx="1.75" fill="#F3F1EA" />
+  </svg>
+);
+
 export const BrandLogo: React.FC<BrandLogoProps> = ({ size = 'md', showTagline = false }) => {
-  const dims = size === 'lg' ? 42 : size === 'sm' ? 28 : 34;
-  const textClass =
-    size === 'lg' ? 'text-2xl tracking-tight' : size === 'sm' ? 'text-base tracking-tight' : 'text-lg tracking-tight';
+  const dims = size === 'lg' ? 40 : size === 'sm' ? 26 : 32;
+  const textClass = size === 'lg' ? 'text-2xl' : size === 'sm' ? 'text-base' : 'text-xl';
 
   return (
-    <div className="flex items-center gap-2.5 select-none">
-      <div
-        className="relative flex items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500/20 via-blue-600/20 to-purple-600/20 border border-cyan-400/35 shadow-[0_0_20px_rgba(6,182,212,0.22)]"
-        style={{ width: dims, height: dims }}
-      >
-        <svg width={dims * 0.68} height={dims * 0.68} viewBox="0 0 32 32" fill="none">
-          <path
-            d="M16 3L27.5 9.6V22.4L16 29L4.5 22.4V9.6L16 3Z"
-            stroke="url(#autoget_grad)"
-            strokeWidth="2.2"
-          />
-          <path
-            d="M16 8.5L22.5 19.8H9.5L16 8.5Z"
-            stroke="#38BDF8"
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
-          <circle cx="16" cy="15.8" r="2.3" fill="#A855F7" />
-          <circle cx="16" cy="3" r="1.8" fill="#22D3EE" />
-          <circle cx="27.5" cy="22.4" r="1.8" fill="#22D3EE" />
-          <circle cx="4.5" cy="22.4" r="1.8" fill="#22D3EE" />
-          <defs>
-            <linearGradient id="autoget_grad" x1="4" y1="3" x2="28" y2="29" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#22D3EE" />
-              <stop offset="0.55" stopColor="#3B82F6" />
-              <stop offset="1" stopColor="#A855F7" />
-            </linearGradient>
-          </defs>
-        </svg>
-      </div>
+    <div className="flex items-center gap-2.5 select-none" aria-label="AUTOGET">
+      <BrandMark size={dims} />
       <div className="flex flex-col leading-none">
-        <span className={`font-extrabold text-white ${textClass}`}>
-          AUTOGE<span className="text-cyan-400">t</span>
+        <span className={`${textClass} tracking-tight text-white`}>
+          <b className="font-display font-bold">AUTO</b>
+          <span className="font-mono font-medium text-[#F3F1EA]">GET</span>
         </span>
         {showTagline && (
-          <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-slate-400 mt-1">
+          <span className="text-[10px] font-mono uppercase tracking-[0.1em] text-slate-500 mt-1.5">
             Autonomous Company OS
           </span>
         )}

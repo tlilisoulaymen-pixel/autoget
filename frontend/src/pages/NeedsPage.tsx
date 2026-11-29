@@ -30,7 +30,7 @@ export const NeedsPage: React.FC<NeedsPageProps> = ({ refreshTick, canManage, on
 
   const handleDiscover = async () => {
     const res = await apiFetch('/api/needs/discover', { method: 'POST' });
-    setFeedback(`NOVA-02 discovered new opportunity ${res.need?.id}: ${res.need?.title}`);
+    setFeedback(`New lead ${res.need?.id}: ${res.need?.title}`);
     load();
     onRefreshShell();
   };
@@ -60,20 +60,19 @@ export const NeedsPage: React.FC<NeedsPageProps> = ({ refreshTick, canManage, on
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-cyan-400">
-            Marketplace Demand & Opportunity Intelligence
-          </span>
-          <h1 className="text-xl font-extrabold text-white mt-0.5">Customer Needs & Market RFQs</h1>
-        </div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-[22px] font-semibold leading-tight text-white">Needs</h1>
+          </div>
+                  </div>
         <div className="flex items-center gap-2">
           {canManage && (
             <button
               onClick={handleDiscover}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950"
+              className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[10px] gap-1.5 px-3 text-xs bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold transition-colors"
             >
-              <Plus className="w-3.5 h-3.5" /> Scan Market Leads (NOVA-02)
+              <Plus className="w-3.5 h-3.5" /> Find leads
             </button>
           )}
           <PageReportHistoryBar moduleKey="NEEDS" pageTitle="Market Needs & Demand" />
@@ -96,7 +95,7 @@ export const NeedsPage: React.FC<NeedsPageProps> = ({ refreshTick, canManage, on
             </span>
           </div>
           <span className="text-[10px] font-mono text-slate-400">
-            Auto-replenishment enabled up to $12,000 cap
+            Auto-reorder up to $12,000
           </span>
         </div>
       )}
@@ -189,7 +188,7 @@ export const NeedsPage: React.FC<NeedsPageProps> = ({ refreshTick, canManage, on
                 >
                   <Play className="w-3.5 h-3.5" />
                   <span>
-                    {busyId === n.id ? 'Agents Coordinating...' : 'Coordinate Multi-Agent Quote & Launch'}
+                    {busyId === n.id ? 'Agents are quoting…' : 'Quote and launch'}
                   </span>
                 </button>
               </div>
