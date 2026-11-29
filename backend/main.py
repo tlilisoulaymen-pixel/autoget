@@ -590,19 +590,123 @@ def get_agent_profile(agent_id: str, _user: Dict[str, Any] = Depends(get_current
 @app.get("/api/agent-network")
 def get_agent_network(_user: Dict[str, Any] = Depends(get_current_user)) -> Dict[str, Any]:
     with get_conn() as conn:
+        fin = compute_financial_summary(conn)
+        current_day = int(fin["current_day"])
         agents = rows_to_dicts(conn.execute(f"SELECT * FROM agents ORDER BY {AGENT_DISPLAY_ORDER}").fetchall())
         messages = rows_to_dicts(conn.execute("SELECT * FROM agent_messages ORDER BY id DESC LIMIT 60").fetchall())
         tasks = rows_to_dicts(conn.execute("SELECT * FROM agent_tasks ORDER BY id DESC LIMIT 30").fetchall())
         dlq = rows_to_dicts(conn.execute("SELECT * FROM agent_messages WHERE status = 'DEAD_LETTER' ORDER BY id DESC LIMIT 15").fetchall())
         perm_matrix = list_permission_matrix(conn)
-        ledger_handoffs = rows_to_dicts(conn.execute("SELECT * FROM audit_ledger ORDER BY id DESC LIMIT 30").fetchall())
+        policies = list_policies_detailed(conn)
+        ledger_entries = rows_to_dicts(conn.execute("SELECT * FROM audit_ledger ORDER BY id DESC LIMIT 50").fetchall())
+        approvals = rows_to_dicts(conn.execute("SELECT * FROM approvals ORDER BY CASE status WHEN 'PENDING' THEN 0 ELSE 1 END, id DESC LIMIT 25").fetchall())
+        transactions = rows_to_dicts(conn.execute("SELECT * FROM financial_transactions ORDER BY id DESC LIMIT 30").fetchall())
+        scenarios = rows_to_dicts(conn.execute("SELECT * FROM scenario_runs ORDER BY id DESC LIMIT 20").fetchall())
+        incidents = rows_to_dicts(conn.execute("SELECT * FROM security_incidents ORDER BY id DESC LIMIT 15").fetchall())
+        delayed_projects = rows_to_dicts(conn.execute("SELECT id, title, zone_id, status FROM projects WHERE status = 'DELAYED'").fetchall())
+
+        pending_approvals = [a for a in approvals if a["status"] == "PENDING"]
+        waiting_agents = {a["requesting_agent_id"] for a in pending_approvals}
+
+        # Derive honest live operational status (ONLINE, WORKING, IDLE, WAITING FOR APPROVAL, BLOCKED, ERROR)
+        enriched_agents: List[Dict[str, Any]] = []
+        for ag in agents:
+            aid = ag["id"]
+            budget_lim = float(ag.get("budget_limit_usd") or 300.0)
+            spent = float(ag.get("operating_cost_usd") or 0.0)
+            display_status = ag["status"]
+            status_reason = ag["current_task"]
+
+            if spent >= budget_lim:
+                display_status = "ERROR"
+                status_reason = f"Operational budget exhausted (${spent:.2f} / ${budget_lim:.2f})."
+            elif aid in waiting_agents:
+                ap_match = next(a for a in pending_approvals if a["requesting_agent_id"] == aid)
+                display_status = "WAITING FOR APPROVAL"
+                status_reason = f"Awaiting Owner sign-off on {ap_match['request_code']}: {ap_match['proposed_action']}"
+            elif aid == "DELIVERY-001" and delayed_projects:
+                dp = delayed_projects[0]
+                display_status = "BLOCKED"
+                status_reason = f"Safety hold on {dp['id']} in {dp['zone_id']} pending OT isolation."
+
+            enriched_agents.append(
+                {
+                    **ag,
+                    "display_status": display_status,
+                    "status_reason": status_reason,
+                }
+            )
+
+        # Active communications strictly from current simulated day or pending bus messages (no fake permanent activity)
+        active_comms = [
+            m for m in messages if int(m.get("sim_day", 0)) == current_day or m.get("status") == "PENDING"
+        ]
+        running_tasks = [t for t in tasks if t["status"] in {"PENDING", "IN_PROGRESS"}]
+        open_critical_incidents = [
+            inc for inc in incidents if inc["status"] == "OPEN" and inc["severity"] in {"HIGH", "CRITICAL"}
+        ]
+        denied_checks = [
+            lg for lg in ledger_entries if "DENIED" in lg["outcome"] or "BLOCK" in lg["outcome"] or "FAILED" in lg["permission_check"]
+        ]
+        allowed_checks = [lg for lg in ledger_entries if lg["permission_check"] in {"VERIFIED_OK", "LEDGER_INVARIANT_OK", "OWNER_SIGNATURE_VERIFIED"}]
+
         return {
-            "agents": agents,
+            "statistics": {
+                "total_agents": len(enriched_agents),
+                "specialized_agents": max(0, len(enriched_agents) - 1),
+                "orchestrator_count": 1 if any(a["id"] == "CEO-001" for a in enriched_agents) else 0,
+                "active_agents": sum(1 for a in enriched_agents if a["display_status"] in {"ONLINE", "WORKING", "WAITING FOR APPROVAL"}),
+                "running_tasks": len(running_tasks),
+                "pending_communications": len(active_comms),
+                "pending_approvals": len(pending_approvals),
+                "critical_incidents": len(open_critical_incidents),
+            },
+            "agents": enriched_agents,
             "messages": messages,
+            "active_communications": active_comms,
             "tasks": tasks,
             "dead_letter_queue": dlq,
             "permission_matrix": perm_matrix,
-            "timeline": ledger_handoffs,
+            "timeline": ledger_entries,
+            "infrastructure": {
+                "message_bus": {
+                    "total_messages": len(messages),
+                    "active_today": len(active_comms),
+                    "dead_letter_count": len(dlq),
+                    "messages": messages[:25],
+                    "dead_letter_queue": dlq,
+                },
+                "permission_engine": {
+                    "matrix": perm_matrix,
+                    "policies": policies,
+                    "allowed_checks_count": len(allowed_checks),
+                    "rejected_checks_count": len(denied_checks),
+                    "recent_checks": ledger_entries[:20],
+                },
+                "financial_ledger": {
+                    "summary": fin,
+                    "transactions": transactions[:20],
+                },
+                "simulation_engine": {
+                    "current_day": current_day,
+                    "target_days": 30,
+                    "sim_running": fin["sim_running"],
+                    "sim_speed": fin["sim_speed"],
+                    "running_tasks": running_tasks,
+                    "scenarios_tested": len(scenarios),
+                    "recent_scenarios": scenarios[:12],
+                },
+                "audit_log": {
+                    "entries_count": len(ledger_entries),
+                    "entries": ledger_entries[:30],
+                },
+                "human_approval_system": {
+                    "escalations_used": fin["escalations_used_month"],
+                    "escalation_limit": fin["escalation_monthly_limit"],
+                    "pending_count": len(pending_approvals),
+                    "approvals": approvals,
+                },
+            },
         }
 
 

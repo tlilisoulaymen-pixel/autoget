@@ -9,6 +9,7 @@ from backend.auth import authenticate_user
 from backend.main import (
     download_module_report_pdf,
     executive_chat,
+    get_agent_network,
     get_agent_profile,
     get_decision_why_explanation,
     get_digital_twin,
@@ -108,3 +109,45 @@ def test_15_section_agent_profile_why_endpoint_tax_and_pdf(isolated_db: Path):
 
     chat = executive_chat(ChatMessageRequest(message="What is our TaxGuard VAT filing status?"), user)
     assert "TaxGuard" in chat["reply"]
+
+
+def test_interactive_multi_agent_architecture_payload(isolated_db: Path):
+    auth = authenticate_user("owner@autoget.ai", "Autoget2026!")
+    assert auth is not None
+    user = auth["user"]
+
+    arch = get_agent_network(user)
+    stats = arch["statistics"]
+    assert stats["total_agents"] == 8
+    assert stats["specialized_agents"] == 7
+    assert stats["orchestrator_count"] == 1
+    assert stats["pending_approvals"] >= 1
+
+    agent_ids = [a["id"] for a in arch["agents"]]
+    assert agent_ids == [
+        "CEO-001",
+        "GROWTH-001",
+        "DELIVERY-001",
+        "RESOURCE-001",
+        "FINANCE-001",
+        "SECURITY-001",
+        "INTELLIGENCE-001",
+        "TAX-001",
+    ]
+
+    status_by_id = {a["id"]: a["display_status"] for a in arch["agents"]}
+    assert status_by_id["SECURITY-001"] == "WAITING FOR APPROVAL"
+    assert status_by_id["DELIVERY-001"] == "BLOCKED"
+
+    infra = arch["infrastructure"]
+    for key in (
+        "message_bus",
+        "permission_engine",
+        "financial_ledger",
+        "simulation_engine",
+        "audit_log",
+        "human_approval_system",
+    ):
+        assert key in infra
+
+    assert isinstance(arch["active_communications"], list)

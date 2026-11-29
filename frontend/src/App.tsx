@@ -208,6 +208,7 @@ export const App: React.FC = () => {
             <MultiAgentNetworkPage
               refreshTick={refreshTick}
               onSelectAgent={(id) => setSelectedAgentId(id)}
+              onNavigate={setActivePage}
             />
           )}
           {activePage === 'iot' && (

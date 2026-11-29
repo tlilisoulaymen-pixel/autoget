@@ -38,7 +38,7 @@ const COMPANY_ITEMS: Array<{ key: PageKey; label: string; icon: React.ComponentT
 ];
 
 const SYSTEM_ITEMS: Array<{ key: PageKey; label: string; icon: React.ComponentType<any>; badge?: string }> = [
-  { key: 'agent-network', label: 'Multi-Agent Network', icon: Network, badge: 'SYS 1' },
+  { key: 'agent-network', label: 'Agent Architecture', icon: Network, badge: 'SYS 1' },
   { key: 'iot', label: 'AI + IoT Command', icon: Cpu, badge: 'SYS 2' },
   { key: 'digital-twin', label: 'AI + 3D Digital Twin', icon: Box, badge: 'SYS 3' },
   { key: 'decisions', label: 'Decision Explorer', icon: BrainCircuit, badge: 'XAI' },
